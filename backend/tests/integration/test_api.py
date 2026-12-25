@@ -185,3 +185,25 @@ def test_eval_key_and_token_never_come_back(api) -> None:
         everything += api.get(f"/api/v1/{path}", headers={"X-Ops-Token": "desk"}).text
     everything += api.get("/health").text + api.get("/api/v1/status").text
     assert "grader-secret" not in everything and '"desk"' not in everything
+
+
+def test_the_demo_token_can_work_but_not_change_brands(api, monkeypatch) -> None:
+    demo = {"X-Ops-Token": "demo"}
+    assert api.get("/api/v1/cases", headers=demo).status_code == 401  # off unless configured
+    monkeypatch.setenv("DEMO_API_TOKEN", "demo")
+    get_settings.cache_clear()
+    assert api.get("/api/v1/cases", headers=demo).status_code == 200
+    started = api.post("/api/eval/conversations", json=START).json()
+    path = f"/api/v1/conversations/{started['conversation_id']}/takeover"
+    assert api.post(path, json={"actor": "Reviewer"}, headers=demo).status_code == 204
+    change = {
+        "actor": "Reviewer",
+        "brand": "Plum",
+        "tone": "formal",
+        "actions": ["rto"],
+        "languages": ["en"],
+        "voice_call": True,
+    }
+    assert api.post("/api/v1/brands", json=change, headers=demo).status_code == 403
+    assert api.post("/api/v1/brands", json=change, headers={"X-Ops-Token": "desk"}).is_success
+    assert api.get("/api/v1/cases", headers={"X-Ops-Token": ""}).status_code == 401

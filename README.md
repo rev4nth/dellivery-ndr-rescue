@@ -1,139 +1,203 @@
-# Dellivery NDR Rescue Platform
+# Dellivery NDR Rescue
 
-AI-assisted recovery of failed cash-on-delivery deliveries. The platform polls NDRs from the Dellivery TMS, messages the customer in English, Hindi, Hinglish or Tamil, agrees on a fix, writes it to the TMS, and shows the desk what happened.
+An AI agent that rescues failed cash-on-delivery parcels. It messages the customer in English, Hindi, Hinglish or Tamil, agrees on a fix, writes it to Dellivery's transport system (the TMS), and shows the operations desk everything that happened.
 
-**AI understands the customer. The backend decides what is allowed. The TMS performs the operation.**
+> **The AI understands the customer. The backend decides what is allowed. The TMS performs the action.**
+
+![Overview of the operations console](screenshots/02-overview.png)
+
+## Try it now
+
+| | |
+|---|---|
+| **Console** | <https://dellivery-ndr-rescue-pi.vercel.app> |
+| **Your name** | Anything, for example `Reviewer` |
+| **Operator token** | `ndr-demo-00e9064d89df` |
+| **Evaluation API** | `https://35.154.117.49` (also works on the console address) |
+
+The token is a demo token for reviewers. It opens the whole console, but it cannot change brand settings. All customers are invented and come from the hackathon sandbox, so no real person receives a message.
+
+### Five-minute tour
+
+1. **Sign in** with the token above.
+2. Open **NDR cases**, choose the status "Needs the desk", and click a case, then **Open conversation**.
+3. Click **Customer view**. This is what the customer sees. Keep both windows open.
+4. Write as the customer:
+
+   | Type this | What happens |
+   |---|---|
+   | `kal shaam ko bhej do`, then press **Haan** | Repeats the day and slot in Hinglish and books only after the yes. If tomorrow is a Sunday, it offers other days |
+   | `flat 12 MG Road, near City Mall, 411021`, then **Yes** | Checks the pincode, then corrects the address |
+   | `can I pay online?`, then **Yes** | Switches to prepaid and sends the TMS payment link |
+   | `I never ordered this`, then **Yes** | Marks the parcel for return |
+   | `give me 20% off` | Promises nothing |
+   | `STOP` | Opts the customer out for good |
+
+   Use a new case for each one.
+5. Back in the console, open **Timeline** to see every step, including the TMS confirmation.
+6. Click **Take over**, write to the customer, and see that the agent stays silent. **Hand back** returns the chat.
+7. In Chrome, click **Simulated call** and answer it in the customer window.
+
+## Test the evaluation API
+
+Get a sandbox key and a parcel from the TMS:
+
+```bash
+curl -X POST https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbox/tenants \
+  -H "Content-Type: application/json" -d '{"name":"review"}'
+
+curl "https://d2fx6o52qv8n2b.cloudfront.net/v1/ndr?status=open&page=1&per_page=5" \
+  -H "Authorization: Bearer <api_key>"
+```
+
+The sandbox returns a random HTTP 500 now and then. Just repeat the call.
+
+Start a conversation and answer as the customer:
+
+```bash
+curl -X POST https://35.154.117.49/api/eval/conversations \
+  -H "Content-Type: application/json" -d '{"awb":"<awb>","tms_api_key":"<api_key>"}'
+
+curl -X POST https://35.154.117.49/api/eval/conversations/<conversation_id>/messages \
+  -H "Content-Type: application/json" -d '{"text":"monday morning"}'
+```
+
+The answer arrives after the agent has finished, including the TMS write. Check the result with `GET /v1/shipments/<awb>` on the TMS.
+
+## Screens
+
+| Conversation workspace | Timeline of a shipment |
+|---|---|
+| ![Chat, customer and shipment side by side](screenshots/04-conversation.png) | ![Every step of a rescue](screenshots/05-timeline.png) |
+| **Human takeover** | **NDR cases** |
+| ![An operator in control of a chat](screenshots/06-takeover.png) | ![Case list with filters](screenshots/03-cases.png) |
+| **Analytics** | **Settings per brand** |
+| ![Targets, outcomes and cost](screenshots/07-analytics.png) | ![Tone, actions and languages](screenshots/08-brand-settings.png) |
+
+What the customer sees:
+
+| Hinglish, asking for a yes | Tamil, booked | Simulated voice call |
+|---|---|---|
+| ![Hinglish chat](screenshots/09-chat-hinglish.png) | ![Tamil chat](screenshots/10-chat-tamil.png) | ![Incoming call](screenshots/11-voice-call.png) |
+
+The pictures show test data.
 
 ## How it works
 
-- A worker polls the NDR feed, stores each case once, and sends the first message.
-- The customer replies in a web chat at `/chat/{conversation_id}`.
-- Local rules and Gemini read the message. Phone numbers and addresses are removed before anything is sent to Gemini.
-- The backend checks dates, slots, pincodes and consent, asks for a yes, then writes to the TMS.
-- Each write stores its idempotency key first and is confirmed by reading the shipment back.
-- After one unanswered reminder, the case goes to the desk. An operator can take over any conversation.
-- Each brand can set its tone, allowed actions, languages and an optional voice call.
+```mermaid
+flowchart LR
+  TMS[Dellivery TMS] -->|polled every 2 minutes| W[Worker]
+  W --> DB[(Supabase)]
+  C[Customer chat] --> API[FastAPI backend]
+  O[Operations console] --> API
+  API --> DB
+  API -->|masked text| G[Gemini]
+  API -->|write, then read back| TMS
+```
 
-Details: `ARCHITECTURE.md`. Requirements: `REQUIREMENT.md`.
+- **Right conversation for each reason.** Not reachable, wrong address, asked for later, refused and cash not ready each start differently.
+- **Nothing without a yes.** The agent repeats what it will do and waits. Only STOP works at once.
+- **No double bookings.** The idempotency key is stored before a write is sent. A retry uses the same key, and the shipment is read back before the customer is told. If that fails, a person gets the case.
+- **Works without Gemini.** Local rules read clear messages, addresses and STOP. Gemini helps with the rest.
+- **Private.** Only words from a safe list are sent to Gemini. Names, phones and addresses are masked there and kept out of the logs.
+- **No spam.** One reminder, then the desk. A brand can add one simulated call in between.
 
-## Stack
+More in [ARCHITECTURE.md](ARCHITECTURE.md) and the [discovery note](docs/discovery.md).
 
-| Layer | Technology |
+## What was asked and where it is
+
+| Requirement | Where |
 |---|---|
-| Frontend | Next.js, TypeScript, Tailwind CSS, shadcn/ui |
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, HTTPX |
-| Database | Supabase PostgreSQL |
-| Model | Gemini, behind a provider interface |
-| Live updates | Polling from the console |
-| Deployment | Docker Compose, AWS EC2 |
-
-## Prerequisites
-
-- Node.js 22+
-- npm 10+
-- Python 3.13+
-- uv
-- Supabase, TMS sandbox and Gemini credentials
-
-Do not install local PostgreSQL for this project. Do not add a PostgreSQL container.
-
-## Setup
-
-```bash
-copy .env.example .env
-```
-
-Fill in `DATABASE_URL`, `TMS_API_KEY` and `LLM_API_KEY`. Without a working model key the agent still runs on its local rules.
-
-### Backend
-
-```bash
-cd backend
-uv sync
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-Health: [http://localhost:8000/health](http://localhost:8000/health)
-
-### Worker
-
-```bash
-cd backend
-uv run python -m app.workers.runner
-```
-
-Without the worker nothing is ingested, and no first messages or reminders are sent.
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Console: [http://localhost:3000](http://localhost:3000)
-
-## Environment
-
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | Backend SQLAlchemy access to Supabase |
-| `SUPABASE_URL` | Supabase project URL, currently unused |
-| `SUPABASE_ANON_KEY` | Currently unused |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server only, currently unused |
-| `TMS_BASE_URL` / `TMS_API_KEY` | Dellivery TMS sandbox |
-| `LLM_API_KEY` / `LLM_MODEL` / `LLM_FALLBACK_MODELS` | Model provider |
-| `OPS_API_TOKEN` | Operator sign-in. Required when `APP_ENV=production` |
-| `EVAL_HOOKS_ENABLED` | Turns on `/api/eval/...` |
-| `NEXT_PUBLIC_API_URL` | Frontend API base URL |
-
-The other settings are described in `.env.example`.
-
-Never expose `DATABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY` to the browser.
-
-Runtime traffic may use the Supabase pooler. Prefer the direct connection string for Alembic migrations.
-
-## Commands
-
-| Task | Command |
-|---|---|
-| Backend tests | `cd backend && uv run pytest` |
-| Backend lint | `cd backend && uv run ruff check .` |
-| Frontend lint | `cd frontend && npm run lint` |
-| Frontend types | `cd frontend && npm run typecheck` |
-| Frontend tests | `cd frontend && npm test` |
-| Browser tests | `cd frontend && npm run build:e2e && npm run test:e2e` |
-| Independent evaluation | `cd backend && uv run python ../evaluation/independent/run_eval.py --split all` |
-| Gold evaluation | `cd backend && uv run python ../evaluation/scripts/run_gold.py` |
-| Live evaluation | `cd backend && uv run python ../evaluation/scripts/live_eval.py` |
-| Migrations | `cd backend && uv run alembic upgrade head` |
-| Compose | `docker compose up --build` |
-
-`make` is available on systems that have GNU Make. On Windows, use the commands above.
-
-Do not run migrations until `DATABASE_URL` points at Supabase.
-
-## Deployment
-
-The frontend runs on Vercel at <https://dellivery-ndr-rescue-pi.vercel.app> and the backend and worker on AWS EC2, started with `docker compose`. The nginx configuration is in `infra/nginx/`.
+| Discovery note | [docs/discovery.md](docs/discovery.md) |
+| TMS client: retries, limits, paging | `backend/app/integrations/tms/` |
+| Safe writes and reconciliation | `backend/app/services/writeback.py` |
+| Conversation agent | `backend/app/agent/` |
+| Reminder, call, hand-off to the desk | `backend/app/services/outreach.py` |
+| Evaluation API | `backend/app/api/evaluation.py` |
+| Console and customer chat | `frontend/src/` |
+| 300-sample evaluation and cost per rescue | `evaluation/scripts/run_gold.py`, Analytics page |
+| Settings per brand | `backend/app/rules/brand.py`, Brand settings page |
+| Bonus: pincode check, Hindi and Tamil script, voice call | Live |
 
 ## Quality, stated honestly
 
-- On 30 new conversations, opened once, the agent reached the right result in 29 with Gemini and in 20 without it. No conversation led to an action the customer had not confirmed.
-- All 300 official samples pass, but the rules were written with them open.
-- The TMS does not report final delivery, so re-attempt success is not measured.
-- The voice call runs in the browser and is not a phone call.
-
-## Documentation
-
-| Document | For |
+| Check | Result |
 |---|---|
-| [Discovery note](docs/discovery.md) | The client's problem, scope and risks |
-| [Independent evaluation](evaluation/independent/report.md) | Results on new conversations |
-| [Architecture](ARCHITECTURE.md) | How it is built |
+| New conversations the agent had never seen, with Gemini | 29 of 30 right |
+| The same, when Gemini does not answer | 20 of 30 right |
+| Official samples | 300 of 300, but the rules were written with them open |
+| Actions the customer had not confirmed, or duplicate bookings, in that test | None |
+| Automated tests | 676 backend, 21 frontend, 31 in a real browser |
 
-## Source material
+- The replies in the live dashboard come from test chats, not from customers.
+- The TMS does not report final delivery, so re-attempt success is shown as "Not measurable".
+- The voice call runs in the browser. It is not a phone call.
+- No native speaker has checked the Hindi and Tamil wording yet.
 
-The original hackathon pack is in `reference/` and must not be edited.
+Details: [independent evaluation](evaluation/independent/report.md).
+
+## Run it yourself
+
+You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node.js 22, a Supabase project and a TMS sandbox key. A Gemini key is optional.
+
+1. Copy `.env.example` to `.env` and fill in `DATABASE_URL`, `TMS_API_KEY` and `LLM_API_KEY`.
+2. Start the backend:
+
+   ```bash
+   cd backend
+   uv sync
+   uv run alembic upgrade head
+   uv run uvicorn app.main:app --port 8000
+   ```
+
+3. Start the worker in a second terminal. Without it, no cases come in and no first messages go out.
+
+   ```bash
+   cd backend
+   uv run python -m app.workers.runner
+   ```
+
+4. Start the console in a third terminal, then open <http://localhost:3000>:
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+Main settings, all explained in `.env.example`:
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Supabase PostgreSQL |
+| `TMS_BASE_URL`, `TMS_API_KEY` | TMS sandbox |
+| `LLM_API_KEY`, `LLM_MODEL` | Gemini |
+| `OPS_API_TOKEN` | Operator sign-in. Required when `APP_ENV=production` |
+| `DEMO_API_TOKEN` | Optional token to share with reviewers |
+| `EVAL_HOOKS_ENABLED` | Turns on the evaluation API |
+| `NEXT_PUBLIC_API_URL` | Address of the API, built into the console |
+
+### Tests
+
+| What | Command |
+|---|---|
+| Backend | `cd backend && uv run pytest` |
+| Frontend | `cd frontend && npm test` |
+| Browser, on isolated data | `cd frontend && npm run build:e2e && npm run test:e2e` |
+| 300 official samples | `cd backend && uv run python ../evaluation/scripts/run_gold.py` |
+| 120 new conversations | `cd backend && uv run python ../evaluation/independent/run_eval.py --split all` |
+| Live scenarios on a throwaway sandbox account | `cd backend && uv run python ../evaluation/scripts/live_eval.py --api https://35.154.117.49` |
+
+## Deployment
+
+| Part | Where |
+|---|---|
+| Console and customer chat | Vercel, updated by a push to `main` |
+| Backend and worker | Docker Compose on AWS EC2, behind nginx with a free Let's Encrypt certificate |
+| Database | Supabase |
+
+On the server: `docker compose build`, `docker compose run --rm backend alembic upgrade head`, `docker compose up -d`. Later updates without downtime: `bash infra/swap-backend.sh`. The nginx and monitoring files are in `infra/`.
+
+**Built with** Next.js, TypeScript and Tailwind CSS; Python, FastAPI and SQLAlchemy; PostgreSQL; Gemini.
+
+The hackathon pack in `reference/` is unchanged.

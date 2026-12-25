@@ -48,6 +48,9 @@ class Settings(BaseSettings):
 
     # Required outside development: the console API returns customer data.
     ops_api_token: str = ""
+    # A second token meant to be shared, for example with reviewers. It cannot change brand
+    # settings. Remove it to end the access; the operator token keeps working.
+    demo_api_token: str = ""
     # Used only to convert token usage into rupees.
     usd_inr: float = 90.0
     message_cost_inr: float = 0.0

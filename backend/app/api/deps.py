@@ -34,5 +34,18 @@ def require_operator(settings: SettingsDep, x_ops_token: Annotated[str, Header()
         if settings.is_production:
             raise AppError("OPS_TOKEN_NOT_SET", "Set OPS_API_TOKEN to use the desk API", 503)
         return
-    if not hmac.compare_digest(x_ops_token.encode(), expected.encode()):
+    if not (_same(x_ops_token, expected) or is_demo(settings, x_ops_token)):
         raise AppError("UNAUTHORIZED", "Operator token is missing or wrong", 401)
+
+
+def refuse_demo(settings: SettingsDep, x_ops_token: Annotated[str, Header()] = "") -> None:
+    if is_demo(settings, x_ops_token):
+        raise AppError("DEMO_TOKEN", "The demo token cannot change brand settings", 403)
+
+
+def is_demo(settings: Settings, token: str) -> bool:
+    return bool(settings.demo_api_token) and _same(token, settings.demo_api_token)
+
+
+def _same(given: str, expected: str) -> bool:
+    return hmac.compare_digest(given.encode(), expected.encode())

@@ -2,9 +2,10 @@ from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from app.api.deps import refuse_demo
 from app.core.database import read_db, run_db
 from app.rules.brand import ACTIONS, LANGUAGES, BrandRules, in_order
 from app.services import brands, desk, metrics, voice
@@ -109,7 +110,7 @@ async def list_brands() -> list[dict[str, Any]]:
     return await read_db(brands.list_brands)
 
 
-@router.post("/brands", status_code=204)
+@router.post("/brands", status_code=204, dependencies=[Depends(refuse_demo)])
 async def save_brand(body: BrandChange) -> None:
     rules = BrandRules(
         tone=body.tone,

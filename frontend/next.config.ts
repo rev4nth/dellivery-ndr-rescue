@@ -40,6 +40,11 @@ const nextConfig: NextConfig = {
   // The development server needs eval and a socket, which the policy forbids.
   headers: async () =>
     process.env.NODE_ENV === "production" ? [{ source: "/(.*)", headers: securityHeaders }] : [],
+  // Evaluators may use the address of this site as well as the address of the API.
+  rewrites: async () => {
+    const api = apiOrigin();
+    return api ? [{ source: "/api/eval/:path*", destination: `${api}/api/eval/:path*` }] : [];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
