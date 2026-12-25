@@ -185,7 +185,11 @@ function Header({ chat }: { chat?: Chat }) {
         </div>
       </div>
       {status ? (
-        <p className="figures bg-good-soft px-4 py-2 text-sm font-medium text-good">{status}</p>
+        <p
+          className={`figures px-4 py-2 text-sm font-medium ${chat?.returning ? "bg-muted" : "bg-good-soft text-good"}`}
+        >
+          {status}
+        </p>
       ) : null}
       {chat?.with_person ? (
         <p className="flex items-center gap-2 bg-accent-soft px-4 py-2 text-sm text-primary">

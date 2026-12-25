@@ -234,3 +234,44 @@ async def test_yes_with_same_details_confirms_but_new_details_do_not(start) -> N
     assert "morning" in await chat.say("yes but in the morning")
     assert chat.fake.events(AWB) == []
     assert "Done" in await chat.say("yes tomorrow morning")
+
+
+@pytest.mark.parametrize(
+    ("language", "refuse", "yes", "ask", "expected"),
+    [
+        ("en", "cancel it, I don't want it", "yes", "give me 20% off", "already going back"),
+        ("hinglish", "nahi chahiye, wapas le jao", "haan", "kuch discount do", "wapas ja raha hai"),
+        ("hi", "मुझे नहीं चाहिए", "हाँ", "कुछ छूट दीजिए", "वापस जा रहा है"),
+        ("ta", "எனக்கு வேண்டாம்", "ஆமாம்", "தள்ளுபடி கொடுங்கள்", "திரும்பிச் செல்கிறது"),
+    ],
+)
+async def test_discount_after_a_return_gets_a_real_answer(
+    start, language, refuse, yes, ask, expected
+) -> None:
+    chat = await start("CUSTOMER_REFUSED", language)
+    await chat.say(refuse)
+    await chat.say(yes)
+    for _ in range(2):
+        assert expected in await chat.say(ask)
+    assert chat.fake.events(AWB) == ["RTO_CONFIRMED"]
+    assert "operations team" in await chat.say("ok I will take it, send it again")
+    assert (await chat.row())[1].status == "escalated"
+
+
+async def test_discount_after_a_booking_keeps_the_booking(start) -> None:
+    chat = await start()
+    await chat.say("tomorrow evening")
+    await chat.say("yes")
+    assert "stays booked" in await chat.say("give me 20% off")
+    conversation, case = await chat.row()
+    assert (conversation.state, case.resolution) == ("resolved", "reattempt")
+
+
+async def test_other_messages_after_a_return(start) -> None:
+    chat = await start("CUSTOMER_REFUSED")
+    await chat.say("cancel it")
+    await chat.say("yes")
+    assert "Thank you" in await chat.say("ok thanks")
+    assert "going back to" in await chat.say("where is my parcel now?")
+    await chat.say("you people are useless idiots")
+    assert (await chat.row())[1].resolution == "rto"  # an insult does not change the outcome

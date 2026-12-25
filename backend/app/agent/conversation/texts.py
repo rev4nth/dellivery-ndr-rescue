@@ -295,6 +295,24 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Sorry, main price change nahi kar sakta aur paise se juda koi vaada nahi kar sakta. Main order dobara deliver karwa sakta hoon, ya aap na chahein to wapas bhej sakta hoon. Aap kya chahenge?",
         "ta": "மன்னிக்கவும், விலையை மாற்றவோ பணம் தொடர்பாக உறுதியளிக்கவோ என்னால் முடியாது. ஆர்டரை மீண்டும் டெலிவரி செய்யலாம், வேண்டாம் என்றால் திருப்பி அனுப்பலாம். எது வேண்டும்?",
     },
+    "no_promise_returning": {
+        "en": "I'm sorry, I can't change the price or offer any money back, and this parcel is already going back to {brand}. If you'd still like to receive it, or want to talk to a person, tell me and I'll pass it to our operations team.",
+        "hi": "माफ़ कीजिए, मैं कीमत नहीं बदल सकता और पैसे से जुड़ा कोई वादा नहीं कर सकता। यह पार्सल अब {brand} को वापस जा रहा है। अगर आप इसे फिर भी लेना चाहते हैं या किसी व्यक्ति से बात करना चाहते हैं, तो बताइए, मैं हमारी ऑपरेशन्स टीम को बता दूँगा।",
+        "hinglish": "Sorry, main price change nahi kar sakta aur paise se juda koi vaada nahi kar sakta. Yeh parcel ab {brand} ko wapas ja raha hai. Agar aap ise phir bhi lena chahte hain ya kisi insaan se baat karni hai, to bataiye, main hamari operations team ko bata dunga.",
+        "ta": "மன்னிக்கவும், விலையை மாற்றவோ பணம் தொடர்பாக உறுதியளிக்கவோ என்னால் முடியாது. இந்த பார்சல் ஏற்கனவே {brand}-க்குத் திரும்பிச் செல்கிறது. இதைப் பெற விரும்பினால் அல்லது ஒருவரிடம் பேச விரும்பினால் சொல்லுங்கள், எங்கள் செயல்பாட்டுக் குழுவிடம் தெரிவிக்கிறேன்.",
+    },
+    "no_promise_booked": {
+        "en": "I'm sorry, I can't change the price or offer any money back. Your delivery stays booked. If you'd like another day, or want to talk to a person, just tell me.",
+        "hi": "माफ़ कीजिए, मैं कीमत नहीं बदल सकता और पैसे से जुड़ा कोई वादा नहीं कर सकता। आपकी डिलीवरी तय है। अगर दिन बदलना हो या किसी व्यक्ति से बात करनी हो, तो बताइए।",
+        "hinglish": "Sorry, main price change nahi kar sakta aur paise se juda koi vaada nahi kar sakta. Aapki delivery book hai. Agar din badalna ho ya kisi insaan se baat karni ho, to bataiye.",
+        "ta": "மன்னிக்கவும், விலையை மாற்றவோ பணம் தொடர்பாக உறுதியளிக்கவோ என்னால் முடியாது. உங்கள் டெலிவரி பதிவு அப்படியே உள்ளது. நாளை மாற்ற அல்லது ஒருவரிடம் பேச விரும்பினால் சொல்லுங்கள்.",
+    },
+    "returning": {
+        "en": "This delivery is cancelled and the parcel is going back to {brand}. If you'd still like to receive it, tell me and I'll ask our operations team.",
+        "hi": "यह डिलीवरी रद्द हो चुकी है और पार्सल {brand} को वापस जा रहा है। अगर आप इसे फिर भी लेना चाहते हैं, तो बताइए, मैं हमारी ऑपरेशन्स टीम से पूछूँगा।",
+        "hinglish": "Yeh delivery cancel ho chuki hai aur parcel {brand} ko wapas ja raha hai. Agar aap ise phir bhi lena chahte hain, to bataiye, main hamari operations team se poochunga.",
+        "ta": "இந்த டெலிவரி ரத்து செய்யப்பட்டது, பார்சல் {brand}-க்குத் திரும்பிச் செல்கிறது. இதைப் பெற விரும்பினால் சொல்லுங்கள், எங்கள் செயல்பாட்டுக் குழுவிடம் கேட்கிறேன்.",
+    },
     "close_politely": {
         "en": "I'm sorry for the trouble. I'll stop here. If you need help with this delivery, reply \"agent\" and our operations team will contact you.",
         "hi": 'असुविधा के लिए खेद है। मैं यहीं रुकता हूँ। इस डिलीवरी में मदद चाहिए हो तो "एजेंट" लिखिए, हमारी ऑपरेशंस टीम आपसे संपर्क करेगी।',

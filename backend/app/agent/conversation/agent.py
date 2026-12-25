@@ -49,11 +49,13 @@ class Agent:
             return await self._opt_out()
         if name is I.ABUSE:
             memory.pending, memory.awaiting = [], ""
-            return Outcome([self._say("close_politely")], State.CLOSED, "closed_politely")
+            # An insult after a finished case must not replace the outcome that was reached.
+            result = "" if memory.done else "closed_politely"
+            return Outcome([self._say("close_politely")], State.CLOSED, result)
         if name is I.HUMAN:
             return self._escalate("customer_asked_for_person", self._say("handoff"))
         if "rto" in memory.done:
-            return self._after_rto(name)
+            return self._after_rto(intent)
 
         if name not in {I.UNCLEAR, I.OFF_TOPIC}:
             memory.misses = 0
@@ -63,6 +65,8 @@ class Agent:
             return await self._denied()
         if name is I.DISCOUNT_OR_REFUND:
             memory.topic, memory.pending, memory.awaiting = "", [], ""
+            if "reattempt" in memory.done:
+                return Outcome([self._say("no_promise_booked")], State.RESOLVED)
             return Outcome([self._say("no_promise")], State.COLLECTING_DETAILS)
         if name is I.REFUSAL:
             return self._ask_rto(intent.refusal_reason)
@@ -106,11 +110,23 @@ class Agent:
     def _escalate(self, reason: str, reply: str) -> Outcome:
         return Outcome([reply], State.ESCALATED, escalate=reason)
 
-    def _after_rto(self, name: IntentName) -> Outcome:
+    def _after_rto(self, intent: CustomerIntent) -> Outcome:
+        name, brand = intent.name, self.facts.brand
         if name in {I.RESCHEDULE, I.ADDRESS_UPDATE, I.PREPAID}:
             # The parcel is already on its way back; only the desk can reverse that.
             return self._escalate("wants_parcel_after_rto", self._say("handoff"))
-        return Outcome([self._say("after_done")], State.RTO_CONFIRMED)
+        if name is I.DISCOUNT_OR_REFUND:
+            reply = self._say("no_promise_returning", brand=brand)
+        elif name is I.CONFIRM:
+            reply = self._say("after_done")
+        else:
+            reply = self._say("returning", brand=brand)
+            if name is I.OFF_TOPIC:
+                reply = f"{self._say('redirect', brand=brand)} {reply}"
+            elif name is I.QUESTION:
+                free = safe_reply(intent.reply, self.language, self.facts.amount)
+                reply = f"{free} {reply}".strip()
+        return Outcome([reply], State.RTO_CONFIRMED)
 
     # -- collecting ----------------------------------------------------------------------
 
