@@ -135,7 +135,7 @@ class TmsClient:
         try:
             response = await self._http.request(method, path, **kwargs)
         except httpx.HTTPError as exc:
-            logger.warning("TMS %s %s failed: %s", method, path, type(exc).__name__)
+            logger.warning("TMS %s %s failed: %s", method, _route(path), type(exc).__name__)
             raise TmsUnavailable(type(exc).__name__, code="NETWORK") from exc
 
         status = response.status_code
@@ -149,7 +149,7 @@ class TmsClient:
         except ValueError:
             body = None
         if status >= 500 or not isinstance(body, dict):
-            logger.warning("TMS %s %s returned %s", method, path, status)
+            logger.warning("TMS %s %s returned %s", method, _route(path), status)
             raise TmsUnavailable(f"HTTP {status}", code="UPSTREAM", status=status)
         if status >= 400:
             error = body.get("error") or {}
@@ -157,6 +157,11 @@ class TmsClient:
                 error.get("message", f"HTTP {status}"), code=error.get("code", ""), status=status
             )
         return body
+
+
+def _route(path: str) -> str:
+    """A pincode is part of an address, so it must not be written to the log."""
+    return "/v1/pincodes/{pincode}" if path.startswith("/v1/pincodes/") else path
 
 
 def _retry_after(response: httpx.Response) -> float:

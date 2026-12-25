@@ -2,7 +2,8 @@
 
 The key and payload are committed before the request leaves. An uncertain outcome is settled by
 reading the shipment, and only the same key and payload are ever retried. Every "success" is
-compared with what was requested, because the TMS answers a reused key with the old result.
+compared with what was requested, because the TMS answers a reused key with the old result, and
+is only reported after the shipment has been read back.
 """
 
 import hashlib
@@ -11,13 +12,14 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import run_db
 from app.core.logging import get_logger
 from app.integrations.tms import TmsClient, TmsRejected, TmsUnavailable
-from app.models import Action, NdrCase, Shipment, TimelineEvent
+from app.models import Action, Conversation, NdrCase, Shipment, TimelineEvent
+from app.models.base import new_uuid
 
 logger = get_logger(__name__)
 
@@ -81,15 +83,22 @@ def make_key(ndr_id: str, action_type: str, payload: dict[str, Any], epoch: int)
 
 def _open_action(
     session: Session, case_id: str, action_type: str, payload: dict[str, Any]
-) -> tuple[str, str]:
-    case = session.get_one(NdrCase, case_id)
-    epoch = session.scalar(
-        select(func.count()).where(Action.case_id == case_id, Action.status == "succeeded")
-    )
-    key = make_key(case.ndr_id, action_type, payload, epoch or 0)
-    action = session.scalar(select(Action).where(Action.idempotency_key == key))
+) -> tuple[str, str] | None:
+    """Returns None if a person took the conversation over in the meantime."""
+    ndr_id, taken_over = session.execute(
+        select(NdrCase.ndr_id, Conversation.human_takeover)
+        .outerjoin(Conversation, (Conversation.case_id == NdrCase.id) & Conversation.is_current)
+        .where(NdrCase.id == case_id)
+    ).one()
+    if taken_over and action_type != "opt_out":
+        return None
+    earlier = session.scalars(select(Action).where(Action.case_id == case_id)).all()
+    epoch = sum(action.status == "succeeded" for action in earlier)
+    key = make_key(ndr_id, action_type, payload, epoch)
+    action = next((action for action in earlier if action.idempotency_key == key), None)
     if action is None:
         action = Action(
+            id=new_uuid(),
             case_id=case_id,
             action_type=action_type,
             idempotency_key=key,
@@ -102,73 +111,97 @@ def _open_action(
                 case_id=case_id, event_type="tms_action_requested", detail={"action": action_type}
             )
         )
-        session.flush()
     return action.id, key
 
 
 async def execute_write(
     client: TmsClient, case_id: str, awb: str, action_type: str, payload: dict[str, Any]
 ) -> WriteResult:
-    action_id, key = await run_db(lambda s: _open_action(s, case_id, action_type, payload))
-    result, note = await _drive(client, awb, action_type, payload, key)
-    await run_db(lambda s: _settle(s, action_id, result, note))
-    logger.info("write %s awb=%s -> %s %s %s", action_type, awb, result.status, result.code, note)
+    opened = await run_db(lambda s: _open_action(s, case_id, action_type, payload))
+    if opened is None:
+        return WriteResult("failed", "TAKEN_OVER")
+    action_id, key = opened
+    result, note, attempts = await _drive(client, awb, action_type, payload, key)
+    await run_db(lambda s: _settle(s, action_id, result, note, attempts))
+    # `note` can quote the TMS, which may repeat a pincode, so it is stored but not logged.
+    logger.info(
+        "write %s awb=%s -> %s %s attempts=%s",
+        action_type,
+        awb,
+        result.status,
+        result.code,
+        attempts,
+    )
     return result
 
 
 async def _drive(
     client: TmsClient, awb: str, action_type: str, payload: dict[str, Any], key: str
-) -> tuple[WriteResult, str]:
+) -> tuple[WriteResult, str, int]:
     started = time.monotonic()
     try:
         shipment = await client.get_shipment(awb)
     except TmsRejected as exc:
-        return WriteResult("failed", exc.code), "shipment read rejected"
+        return WriteResult("failed", exc.code), "shipment read rejected", 0
     except TmsUnavailable as exc:
-        return WriteResult("unknown", exc.code), "TMS unreachable; nothing was sent"
+        return WriteResult("unknown", exc.code), "TMS unreachable; nothing was sent", 0
 
     if is_applied(action_type, payload, shipment):
-        return WriteResult("succeeded", shipment=shipment), "already applied; no write sent"
+        return WriteResult("succeeded", shipment=shipment), "already applied; no write sent", 0
     if shipment.get("opted_out") and action_type != "opt_out":
-        return WriteResult("failed", "OPTED_OUT", shipment), "customer opted out"
+        return WriteResult("failed", "OPTED_OUT", shipment), "customer opted out", 0
 
     code = ""
+    attempt = 0
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             body = await client.write(awb, OPERATIONS[action_type], payload, key)
-            if is_applied(action_type, payload, body):
-                return WriteResult("succeeded", shipment=body), "confirmed by response"
-            code = "MISMATCH"
+            code = "" if is_applied(action_type, payload, body) else "MISMATCH"
         except TmsRejected as exc:
-            return WriteResult("failed", exc.code, shipment), str(exc)
+            return WriteResult("failed", exc.code, shipment), str(exc), attempt
         except TmsUnavailable as exc:
             code = exc.code
             await client.backoff(attempt, exc)
-        # The answer was lost, failed or unexpected: the shipment itself is the authority.
+        # Whatever the answer said, or if it was lost, the shipment itself is the authority.
         try:
             shipment = await client.get_shipment(awb)
             if is_applied(action_type, payload, shipment):
-                return WriteResult("succeeded", shipment=shipment), "confirmed by read-back"
+                return (
+                    WriteResult("succeeded", shipment=shipment),
+                    "confirmed by read-back",
+                    attempt,
+                )
         except (TmsUnavailable, TmsRejected) as exc:
             code = exc.code
         if code == "MISMATCH" or time.monotonic() - started > DEADLINE_SECONDS:
             break
-    return WriteResult("unknown", code, shipment), "outcome not confirmed"
+    return WriteResult("unknown", code or "NOT_VISIBLE", shipment), "outcome not confirmed", attempt
 
 
-def _settle(session: Session, action_id: str, result: WriteResult, note: str) -> None:
-    action = session.get_one(Action, action_id)
+def _settle(
+    session: Session, action_id: str, result: WriteResult, note: str, attempts: int
+) -> None:
+    action, shipment = session.execute(
+        select(Action, Shipment)
+        .join(NdrCase, Action.case_id == NdrCase.id)
+        .join(Shipment, NdrCase.shipment_id == Shipment.id)
+        .where(Action.id == action_id)
+    ).one()
     action.status = result.status
     action.last_error = None if result.ok else f"{result.code}: {note}"[:500]
     if result.shipment:
         action.tms_response = _without_timeline(result.shipment)
-        case = session.get_one(NdrCase, action.case_id)
-        apply_shipment_state(session.get_one(Shipment, case.shipment_id), result.shipment)
+        apply_shipment_state(shipment, result.shipment)
     session.add(
         TimelineEvent(
             case_id=action.case_id,
             event_type=f"tms_action_{result.status}",
-            detail={"action": action.action_type, "code": result.code, "note": note},
+            detail={
+                "action": action.action_type,
+                "code": result.code,
+                "note": note,
+                "attempts": attempts,
+            },
         )
     )
 

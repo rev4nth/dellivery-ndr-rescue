@@ -15,6 +15,13 @@ for service in backend worker frontend; do
   esac
 done
 
+# A running container is not enough: the worker must also be finishing its polls.
+worker=$(docker ps -q --filter "label=com.docker.compose.project=ndr-rescue" \
+  --filter "label=com.docker.compose.service=worker" | head -n1)
+if [ -n "$worker" ] && [ -z "$(docker logs --since 15m "$worker" 2>&1 | grep -m1 -E 'poll complete|worker started')" ]; then
+  report "worker has not finished a poll for 15 minutes"
+fi
+
 curl -fsS -m 10 -o /dev/null http://127.0.0.1/health || report "health check through nginx failed"
 
 # The certificate lasts about six days and renews after about four.

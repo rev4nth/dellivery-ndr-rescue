@@ -14,7 +14,13 @@ from app.repositories.jobs import JobRepository
 from app.rules.brand import DEFAULT_RULES
 from app.services import voice
 from app.services.brands import all_rules
-from app.services.conversations import add_event, open_conversation, send_reminder
+from app.services.conversations import (
+    add_event,
+    first_name,
+    open_conversation,
+    send_reminder,
+    stopped_phones,
+)
 from app.workers.jobs import JobType
 
 WAITING = {State.AWAITING_CUSTOMER, State.COLLECTING_DETAILS, State.AWAITING_CONFIRMATION}
@@ -59,9 +65,14 @@ def run_outreach_batch(session: Session, limit: int = 100) -> int:
     )
     due = utcnow() + timedelta(minutes=get_settings().reminder_after_minutes)
     brands = all_rules(session)
+    stopped = stopped_phones(session, [customer.phone_e164 for _, _, customer in rows])
     sent = 0
     for case, shipment, customer in rows:
-        if shipment.opted_out or case.id in talking:
+        if case.id in talking:
+            continue
+        if shipment.opted_out or customer.phone_e164 in stopped:
+            case.status = case.resolution = "opted_out"
+            add_event(session, case.id, "outreach_skipped", {"reason": "opted_out"})
             continue
         conversation, _ = open_conversation(
             session, case, shipment, customer, brands.get(shipment.brand, DEFAULT_RULES)
@@ -83,6 +94,10 @@ def _waiting_conversations(session: Session, jobs: list[BackgroundJob]) -> dict[
         .with_for_update(of=Conversation)
     ).all()
     return {row[0].id: tuple(row) for row in rows}
+
+
+def _phones(rows: dict[str, tuple]) -> list[str]:
+    return [customer.phone_e164 for _, _, _, customer in rows.values()]
 
 
 def _still_silent(conversation: Conversation, shipment: Shipment) -> bool:
@@ -109,14 +124,19 @@ def run_reminder_batch(session: Session, limit: int = 100) -> int:
     rows = _waiting_conversations(session, jobs) if jobs else {}
     wait = timedelta(minutes=settings.reminder_after_minutes)
     brands = all_rules(session) if jobs else {}
+    stopped = stopped_phones(session, _phones(rows)) if jobs else set()
     sent = 0
     for job in jobs:
+        if job.payload["conversation_id"] not in rows:
+            _finish([job])  # the conversation is gone; nothing to remind
+            continue
         conversation, _, shipment, customer = rows[job.payload["conversation_id"]]
-        if _still_silent(conversation, shipment) and conversation.reminder_sent_at is None:
+        silent = _still_silent(conversation, shipment) and customer.phone_e164 not in stopped
+        if silent and conversation.reminder_sent_at is None:
             if _postpone(job, conversation, wait):
                 continue
             rules = brands.get(shipment.brand, DEFAULT_RULES)
-            name = customer.display_name.split()[0]
+            name = first_name(customer.display_name)
             send_reminder(session, conversation, name, shipment.brand, rules)
             due = utcnow() + timedelta(minutes=settings.escalate_after_minutes)
             _add_job(session, JobType.ESCALATE, conversation.id, due)
@@ -130,14 +150,19 @@ def run_escalation_batch(session: Session, limit: int = 100) -> int:
     rows = _waiting_conversations(session, jobs) if jobs else {}
     wait = timedelta(minutes=get_settings().escalate_after_minutes)
     brands = all_rules(session) if jobs else {}
+    stopped = stopped_phones(session, _phones(rows)) if jobs else set()
     moved = 0
     for job in jobs:
-        conversation, case, shipment, _ = rows[job.payload["conversation_id"]]
+        if job.payload["conversation_id"] not in rows:
+            _finish([job])
+            continue
+        conversation, case, shipment, customer = rows[job.payload["conversation_id"]]
         if _still_silent(conversation, shipment):
             if _postpone(job, conversation, wait):
                 continue
             called = voice.was_called(session, conversation.id)
-            if brands.get(shipment.brand, DEFAULT_RULES).voice_call and not called:
+            wants_call = brands.get(shipment.brand, DEFAULT_RULES).voice_call
+            if wants_call and not called and customer.phone_e164 not in stopped:
                 # Bonus step a brand can switch on: one call before the desk takes over.
                 call = voice.place(session, conversation, "Agent")
                 job.status, job.locked_at = "pending", None

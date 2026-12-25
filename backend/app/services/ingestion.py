@@ -35,11 +35,26 @@ def insert_ignore(session: Session, model: type, rows: list[dict], conflict: str
     session.execute(maker(model).values(rows).on_conflict_do_nothing(index_elements=[conflict]))
 
 
+def _usable(event: dict[str, Any]) -> bool:
+    """One malformed event is skipped and logged, so it cannot block the rest of the feed."""
+    try:
+        datetime.fromisoformat(event["attempted_at"])
+        complete = all(event[key] for key in ("ndr_id", "awb", "brand", "reason_code"))
+        complete = complete and bool(event["customer"]["phone"]) and "name" in event["customer"]
+        complete = complete and all(key in event["address"] for key in ("line1", "city", "pincode"))
+        event["cod_amount"], event["payment_mode"], event["courier_remark"], event["attempt_no"]
+    except (KeyError, TypeError, ValueError):
+        complete = False
+    if not complete:
+        logger.error("skipped a malformed NDR event ndr_id=%s", event.get("ndr_id"))
+    return complete
+
+
 def store_events(
     session: Session, events: list[dict[str, Any]], source: str = "pilot", outreach: bool = True
 ) -> int:
     """Bulk upsert one page. Returns the number of cases that did not exist before."""
-    unique = {event["ndr_id"]: event for event in events}
+    unique = {event["ndr_id"]: event for event in events if _usable(event)}
     known = set(session.scalars(select(NdrCase.ndr_id).where(NdrCase.ndr_id.in_(unique))))
     fresh = [event for ndr_id, event in unique.items() if ndr_id not in known]
     if not fresh:

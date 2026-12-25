@@ -20,8 +20,9 @@ class LLMResult:
 
 
 class LLMError(Exception):
-    def __init__(self, code: str, retired: bool = False) -> None:
+    def __init__(self, code: str, retired: bool = False, retry_after: float | None = None) -> None:
         self.code = code
+        self.retry_after = retry_after  # seconds, when the provider names a delay
         self.retired = retired  # the model no longer exists for this key
         super().__init__(code)
 

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.config import get_settings
-from app.core.database import run_db
+from app.core.database import read_db, run_db
 from app.core.errors import AppError
 from app.integrations.tms.registry import client_for_key
 from app.models import Conversation, NdrCase, Shipment
@@ -49,15 +49,25 @@ def _view(session, conversation_id: str) -> dict[str, Any]:
     }
 
 
+def _source(session, conversation_id: str) -> str:
+    source = session.scalar(
+        select(NdrCase.source)
+        .join(Conversation, Conversation.case_id == NdrCase.id)
+        .where(Conversation.id == conversation_id)
+    )
+    if source is None:
+        raise AppError("NOT_FOUND", "This chat link is not valid", 404)
+    return source
+
+
 @router.get("/{conversation_id}")
 async def view(conversation_id: UUID) -> dict[str, Any]:
-    return await run_db(lambda s: _view(s, str(conversation_id)))
+    return await read_db(lambda s: _view(s, str(conversation_id)))
 
 
 @router.post("/{conversation_id}/messages")
 async def send(conversation_id: UUID, body: CustomerText) -> dict[str, Any]:
-    chat = await run_db(lambda s: _view(s, str(conversation_id)))
-    if chat["read_only"]:
+    if await read_db(lambda s: _source(s, str(conversation_id))) != "pilot":
         raise AppError("READ_ONLY", "Evaluation conversations use the evaluation hooks", 409)
     settings = get_settings()
     if not settings.tms_configured:
@@ -74,7 +84,7 @@ async def send(conversation_id: UUID, body: CustomerText) -> dict[str, Any]:
             result["speak"] = voice.spoken(session, str(conversation_id), replies)
         return result
 
-    return await run_db(reply)
+    return await read_db(reply)
 
 
 @router.post("/{conversation_id}/call/answer")

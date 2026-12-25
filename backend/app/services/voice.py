@@ -18,7 +18,7 @@ from app.agent.conversation.texts import say
 from app.core.clock import aware, utcnow
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.models import Conversation, NdrCase, Shipment, VoiceCall
+from app.models import Conversation, Customer, NdrCase, Shipment, VoiceCall
 from app.services import conversations as engine
 
 ADDRESS_FIELDS = {"line1", "landmark", "pincode"}
@@ -55,7 +55,8 @@ def request(session: Session, conversation_id: str, actor: str) -> None:
     if row is None:
         raise AppError("NOT_FOUND", "No such conversation", 404)
     conversation, case, shipment = row
-    if shipment.opted_out or conversation.state in NO_CALL_STATES:
+    stopped = shipment.opted_out or _phone_stopped(session, shipment)
+    if stopped or conversation.state in NO_CALL_STATES:
         raise AppError("NOT_CALLABLE", "This customer must not be called", 409)
     if case.source != "pilot":
         raise AppError("READ_ONLY", "Evaluation conversations cannot be called", 409)
@@ -64,6 +65,11 @@ def request(session: Session, conversation_id: str, actor: str) -> None:
     if active(session, conversation_id):
         raise AppError("ALREADY_CALLING", "A call is already in progress", 409)
     place(session, conversation, actor)
+
+
+def _phone_stopped(session: Session, shipment: Shipment) -> bool:
+    phone = session.scalar(select(Customer.phone_e164).where(Customer.id == shipment.customer_id))
+    return bool(engine.stopped_phones(session, [phone]))
 
 
 def active(session: Session, conversation_id: str, lock: bool = False) -> VoiceCall | None:

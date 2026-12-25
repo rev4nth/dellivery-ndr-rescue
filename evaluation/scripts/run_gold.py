@@ -69,7 +69,8 @@ async def replay(index, row):
     gold, turns = row["gold"], row["customer_turns"]
     ndr = make_ndr(index, reason_code=row["reason_code"], brand=row["brand"])
     ndr["address"] = {**ndr["address"], "city": row["city"]}
-    ndr["customer"] = {**ndr["customer"], "preferred_language": None}
+    phone = f"90000{index:05d}"  # STOP covers every parcel of one person, so numbers must differ
+    ndr["customer"] = {**ndr["customer"], "phone": phone, "preferred_language": None}
     fake, awb = FakeTms([ndr]), ndr["awb"]
 
     def create(session):

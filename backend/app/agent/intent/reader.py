@@ -3,8 +3,6 @@
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from pydantic import ValidationError
-
 from app.agent.intent import rules
 from app.agent.intent.schema import CustomerIntent, IntentName, ModelReading
 from app.agent.llm import LlmRouter, LLMUsage
@@ -39,11 +37,9 @@ async def read_message(
     result, usage = await llm.generate_json(
         SYSTEM, build_prompt(facts, context.history, safe_text), SCHEMA
     )
-    if result is None:
-        return local, usage
-    try:
-        model = ModelReading.model_validate(result.data)
-    except ValidationError:
+    model = ModelReading.lenient(result.data) if result else None
+    if model is None:
+        local.fallback = True
         return local, usage
     return merge(local, model, today), usage
 

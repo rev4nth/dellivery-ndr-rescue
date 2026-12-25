@@ -133,15 +133,20 @@ def _row(
 
 def case_detail(session: Session, case_id: str) -> dict[str, Any]:
     row = session.execute(
-        select(NdrCase, Shipment, Customer, Conversation)
+        select(NdrCase, Shipment, Customer, Conversation, Takeover)
         .join(Shipment, NdrCase.shipment_id == Shipment.id)
         .join(Customer, Shipment.customer_id == Customer.id)
         .outerjoin(Conversation, (Conversation.case_id == NdrCase.id) & Conversation.is_current)
+        .outerjoin(
+            Takeover,
+            (Takeover.conversation_id == Conversation.id) & (Takeover.status == "active"),
+        )
         .where(NdrCase.id == case_id)
+        .limit(1)
     ).one_or_none()
     if row is None:
         raise AppError("NOT_FOUND", "No such case", 404)
-    case, shipment, customer, conversation = row
+    case, shipment, customer, conversation, takeover = row
     detail = _row(case, shipment, customer, conversation)
     detail["shipment"] = {
         "items": shipment.items or [],
@@ -187,6 +192,18 @@ def case_detail(session: Session, case_id: str) -> dict[str, Any]:
             .order_by(TimelineEvent.created_at)
         )
     ]
+    detail["takeover"] = takeover and {
+        "actor": takeover.actor,
+        "started_at": takeover.started_at,
+        "reason": next(
+            (
+                event["detail"].get("reason")
+                for event in reversed(detail["timeline"])
+                if event["type"] == "takeover_started"
+            ),
+            None,
+        ),
+    }
     return detail
 
 
@@ -207,6 +224,33 @@ def messages(session: Session, conversation_id: str) -> list[dict[str, Any]]:
     ]
 
 
+ROUTINE = ("ndr_received", "outreach_sent", "intent_detected", "validation")
+
+
+def activity(session: Session, limit: int = 12) -> list[dict[str, Any]]:
+    """The latest things that happened on pilot cases, without routine steps."""
+    rows = session.execute(
+        select(TimelineEvent, NdrCase.id, Shipment.awb, Shipment.brand)
+        .join(NdrCase, TimelineEvent.case_id == NdrCase.id)
+        .join(Shipment, NdrCase.shipment_id == Shipment.id)
+        .where(NdrCase.source == "pilot", TimelineEvent.event_type.not_in(ROUTINE))
+        .order_by(TimelineEvent.created_at.desc())
+        .limit(limit)
+    )
+    return [
+        {
+            "id": event.id,
+            "case_id": case_id,
+            "awb": awb,
+            "brand": brand,
+            "type": event.event_type,
+            "detail": {k: v for k, v in (event.detail or {}).items() if k not in ("text", "note")},
+            "at": event.created_at,
+        }
+        for event, case_id, awb, brand in rows
+    ]
+
+
 def _conversation(session: Session, conversation_id: str) -> tuple[Conversation, NdrCase]:
     row = session.execute(
         select(Conversation, NdrCase)
@@ -219,13 +263,34 @@ def _conversation(session: Session, conversation_id: str) -> tuple[Conversation,
     return row[0], row[1]
 
 
-def take_over(session: Session, conversation_id: str, actor: str) -> None:
+def _owner(session: Session, conversation_id: str) -> str | None:
+    return session.scalar(
+        select(Takeover.actor)
+        .where(Takeover.conversation_id == conversation_id, Takeover.status == "active")
+        .order_by(Takeover.started_at.desc())
+        .limit(1)
+    )
+
+
+def take_over(
+    session: Session, conversation_id: str, actor: str, reason: str | None = None
+) -> None:
     conversation, case = _conversation(session, conversation_id)
     if conversation.human_takeover:
-        return
+        owner = _owner(session, conversation_id)
+        if owner == actor:
+            return
+        raise AppError("TAKEN_OVER", f"{owner} already has this conversation", 409)
     conversation.human_takeover = True
     session.add(Takeover(conversation_id=conversation.id, actor=actor))
-    add_event(session, case.id, "takeover_started", {"actor": actor})
+    detail = {"actor": actor, **({"reason": reason} if reason else {})}
+    add_event(session, case.id, "takeover_started", detail)
+
+
+def add_note(session: Session, conversation_id: str, actor: str, text: str) -> None:
+    """An internal note. The customer and the agent never see it."""
+    _, case = _conversation(session, conversation_id)
+    add_event(session, case.id, "operator_note", {"actor": actor, "text": text})
 
 
 def release(session: Session, conversation_id: str, actor: str) -> None:
@@ -250,6 +315,9 @@ def send_manual(session: Session, conversation_id: str, actor: str, text: str) -
     conversation, case = _conversation(session, conversation_id)
     if not conversation.human_takeover:
         raise AppError("NOT_TAKEN_OVER", "Take over the conversation first", 409)
+    owner = _owner(session, conversation_id)
+    if owner != actor:
+        raise AppError("TAKEN_OVER", f"{owner} has this conversation", 409)
     shipment = session.get_one(Shipment, case.shipment_id)
     if shipment.opted_out or conversation.state == State.OPTED_OUT:
         raise AppError("OPTED_OUT", "This customer opted out and must not be messaged", 409)

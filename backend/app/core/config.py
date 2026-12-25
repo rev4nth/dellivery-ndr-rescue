@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     # Tried in order when the primary model is retired, overloaded or slow.
     llm_fallback_models: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
     llm_timeout_seconds: float = 6.0
+    llm_budget_seconds: float = 9.0  # all models together, per customer message
 
     tms_base_url: str = ""
     tms_api_key: str = ""
@@ -50,6 +51,8 @@ class Settings(BaseSettings):
     # Used only to convert token usage into rupees.
     usd_inr: float = 90.0
     message_cost_inr: float = 0.0
+    # Monthly hosting bill in rupees. 0 means "not entered", and the console says so.
+    infra_monthly_inr: float = 0.0
 
     db_pool_size: int = Field(default=5, ge=1, le=20)
     db_max_overflow: int = Field(default=5, ge=0, le=20)

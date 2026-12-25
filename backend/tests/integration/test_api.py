@@ -152,3 +152,36 @@ def test_brand_settings_need_a_token_and_are_validated(api) -> None:
     assert api.post("/api/v1/brands", json=change, headers=desk).status_code == 404
     for bad in ({"actions": []}, {"tone": "rude"}, {"languages": ["fr"]}):
         assert api.post("/api/v1/brands", json={**change, **bad}, headers=desk).status_code == 422
+
+
+def test_a_lost_race_to_start_a_conversation_is_retried(api, monkeypatch) -> None:
+    from sqlalchemy.exc import IntegrityError
+
+    real, failures = evaluation.open_conversation, [IntegrityError("insert", {}, Exception())]
+
+    def racy(*args, **kwargs):
+        if failures:
+            raise failures.pop()
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(evaluation, "open_conversation", racy)
+    assert api.post("/api/eval/conversations", json=START).status_code == 200
+
+
+def test_desk_endpoints_need_a_token(api) -> None:
+    some_id = "00000000-0000-0000-0000-000000000000"
+    for path in ("cases", f"cases/{some_id}", "metrics", "activity", "worker", "brands"):
+        assert api.get(f"/api/v1/{path}").status_code == 401, path
+        assert api.get(f"/api/v1/{path}", headers={"X-Ops-Token": "wrong"}).status_code == 401, path
+    for action in ("takeover", "release", "messages", "notes", "call"):
+        path = f"/api/v1/conversations/{some_id}/{action}"
+        assert api.post(path, json={"actor": "x", "text": "y"}).status_code == 401, path
+
+
+def test_eval_key_and_token_never_come_back(api) -> None:
+    started = api.post("/api/eval/conversations", json=START)
+    everything = started.text
+    for path in ("cases?source=eval", "metrics?source=eval", "activity", "worker", "brands"):
+        everything += api.get(f"/api/v1/{path}", headers={"X-Ops-Token": "desk"}).text
+    everything += api.get("/health").text + api.get("/api/v1/status").text
+    assert "grader-secret" not in everything and '"desk"' not in everything

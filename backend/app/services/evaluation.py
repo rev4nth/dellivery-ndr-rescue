@@ -3,6 +3,7 @@
 import asyncio
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -55,7 +56,10 @@ async def start(awb: str, api_key: str) -> tuple[str, list[str]]:
         )
         return conversation.id, [text]
 
-    conversation_id, messages = await run_db(create)
+    try:
+        conversation_id, messages = await run_db(create)
+    except IntegrityError:  # another start for this AWB won the race; now its rows exist
+        conversation_id, messages = await run_db(create)
     while len(_keys) >= MAX_KEYS:
         _keys.pop(next(iter(_keys)))
     _keys[conversation_id] = api_key
