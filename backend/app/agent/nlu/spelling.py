@@ -19,6 +19,8 @@ SHORT = {
     "mornin": "morning",
     "aftrnoon": "afternoon",
     "evng": "evening",
+    "nite": "night",
+    "nyt": "night",
     "kl": "kal",
     "sbh": "subah",
     "shm": "shaam",

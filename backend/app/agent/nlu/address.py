@@ -7,8 +7,10 @@ from app.agent.nlu.words import INDIC
 ADDRESS_WORDS = re.compile(
     r"\b(?:flat|house|plot|door|h\.? ?no|hno|makaa?n|gali|street|st|road|rd|nagar|sector|colony|lane|"
     r"cross|apartments?|apts?|layout|block|floor|phase|building|bldg|society|tower|villa|enclave|"
-    r"vihar|extension|extn|stage|main|chowk|marg|puram|salai|theru|mohalla|residency|heights|bagh|"
+    r"vihar|extension|extn|stage|chowk|marg|puram|salai|theru|mohalla|residency|heights|bagh|"
     r"ghar no|room|shop|ward|village|gaon)\b"
+    # "main" alone is Hindi for "I".
+    r"|\b\d+(?:st|nd|rd|th)? main\b|\bmain (?:road|rd|street|st|bazaa?r|gate|market)\b"
     r"|मकान|गली|सड़क|नगर|सेक्टर|फ्लैट|कॉलोनी|मोहल्ला|रोड|घर नंबर|प्लॉट|अपार्टमेंट|विहार"
     r"|தெரு|சாலை|நகர்|வீடு|வீட்டு|பிளாட்|கதவு|அடுக்கு|குடியிருப்பு",
     re.I,
@@ -47,6 +49,18 @@ CITY = re.compile(
     re.I,
 )
 CITY_ALIASES = {"bangalore": "Bengaluru", "new delhi": "Delhi"}
+
+
+# "11 baje", "5 pm", "24 tarikh": digits that belong to a time, not to a house.
+_TIME_DIGITS = re.compile(
+    r"\b\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m|p\.m|baje|bajay|o'?clock|tarikh|taarikh|ko|days?|din|"
+    r"st|nd|rd|th|बजे|तारीख|दिन|மணி|தேதி|நாள்)(?![\w])",
+    re.I,
+)
+
+
+def _has_house_digit(text: str) -> bool:
+    return any(ch.isdigit() for ch in _TIME_DIGITS.sub(" ", text))
 
 
 def looks_like_address(text: str) -> bool:
@@ -96,7 +110,10 @@ def parse_address(text: str, awaiting: str | None = None) -> dict[str, str]:
         rest = re.sub(rf"[,\s]*\b{re.escape(match.group(1))}\b(?=\s*(?:[,.\-]|$))", " , ", rest)
 
     line1 = _line1(rest)
-    if any(ch.isdigit() for ch in line1) and (ADDRESS_WORDS.search(line1) or "," in line1):
+    # A landmark or pincode next to it also shows that "7 Hill View" is an address line.
+    support = ADDRESS_WORDS.search(line1) or "," in line1 or fields.keys() & {"landmark", "pincode"}
+    named = re.search(rf"[^\W\d_]{{3,}}|[{INDIC}]{{2,}}", line1)
+    if _has_house_digit(line1) and support and named:
         fields["line1"] = line1
     elif awaiting == "line1" and any(ch.isdigit() for ch in line1):
         fields["line1"] = line1

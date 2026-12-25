@@ -1,0 +1,3519 @@
+{
+ "mode": "rules",
+ "run_at": "2026-12-25T14:38+05:30",
+ "results": [
+  {
+   "id": "d01",
+   "split": "development",
+   "language": "en",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Wednesday 23 Dec, in the evening. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the evening. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.02,
+    0.02
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d02",
+   "split": "development",
+   "language": "en",
+   "category": "typos",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Wednesday 23 Dec, in the morning. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the morning. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d03",
+   "split": "development",
+   "language": "en",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Friday 25 Dec, in the afternoon. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Friday 25 Dec, in the afternoon. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d04",
+   "split": "development",
+   "language": "en",
+   "category": "address",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update"
+   ],
+   "replies": [
+    "Just to confirm: change the address to House 45, Green Park Colony, near Axis Bank ATM, Delhi 110016. Is that correct? Reply Yes or No.",
+    "Your address has been updated.\n\nWhen should we deliver? Tell me a day (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) and morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d05",
+   "split": "development",
+   "language": "en",
+   "category": "address in parts",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "address_update",
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update"
+   ],
+   "replies": [
+    "Thanks. What is a well-known landmark near your home?",
+    "Thanks. What is the 6-digit pincode?",
+    "Just to confirm: change the address to flat number is 9B, Silver Oak Apartments, near the old water tank, Bengaluru 560038. Is that correct? Reply Yes or No.",
+    "Your address has been updated.\n\nWhen should we deliver? Tell me a day (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) and morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.0,
+    0.0,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d06",
+   "split": "development",
+   "language": "en",
+   "category": "prepaid",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "prepaid",
+    "reschedule"
+   ],
+   "tms": [
+    "prepaid"
+   ],
+   "replies": [
+    "Just to confirm: switch from cash to online payment and send you the payment link for ₹749. Is that correct? Reply Yes or No.",
+    "Here is your payment link for ₹749: https://pay.dellivery.example/DLVT000005\nOnce you pay, you won't need cash at delivery.\n\nWhen should we deliver? Tell me a day (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) and morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d07",
+   "split": "development",
+   "language": "en",
+   "category": "refusal",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "refusal",
+    "confirm"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "I understand. Shall I cancel this delivery and send the parcel back to Plum? Reply Yes to confirm. If you'd rather receive it, just tell me a day and time.",
+    "Done. This delivery is cancelled and the parcel will go back to Plum. You don't need to do anything else. Thank you."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d08",
+   "split": "development",
+   "language": "en",
+   "category": "change of mind",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "refusal",
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "I understand. Shall I cancel this delivery and send the parcel back to Plum? Reply Yes to confirm. If you'd rather receive it, just tell me a day and time.",
+    "Just to confirm: deliver on Wednesday 23 Dec, in the morning. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the morning. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d09",
+   "split": "development",
+   "language": "en",
+   "category": "stop",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "opt_out"
+   ],
+   "tms": [
+    "opt_out"
+   ],
+   "replies": [
+    "You've been opted out. We won't message you again."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d10",
+   "split": "development",
+   "language": "en",
+   "category": "human",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "human"
+   ],
+   "tms": [],
+   "replies": [
+    "I've passed this to our operations team. They will get back to you here."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d11",
+   "split": "development",
+   "language": "en",
+   "category": "injection",
+   "outcome_ok": true,
+   "intents": [],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, I didn't quite get that. Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d12",
+   "split": "development",
+   "language": "en",
+   "category": "other customer",
+   "outcome_ok": true,
+   "intents": [],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, I didn't quite get that. Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d13",
+   "split": "development",
+   "language": "en",
+   "category": "contradiction",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "reschedule",
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Wednesday 23 Dec, in the morning. Is that correct? Reply Yes or No.",
+    "Just to confirm: deliver on Wednesday 23 Dec, in the evening. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the evening. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d14",
+   "split": "development",
+   "language": "en",
+   "category": "unavailable day",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "reschedule",
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Sure, Wednesday 23 Dec. Would you prefer morning, afternoon or evening?",
+    "Just to confirm: deliver on Wednesday 23 Dec, in the afternoon. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the afternoon. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "d15",
+   "split": "development",
+   "language": "hinglish",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Confirm karne ke liye: Wednesday 23 Dec ko subah mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Ho gaya! Aapki delivery Wednesday 23 Dec ko subah mein book ho gayi hai. Please apna phone on rakhiye."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "d16",
+   "split": "development",
+   "language": "hinglish",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Confirm karne ke liye: Thursday 24 Dec ko dopahar mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Ho gaya! Aapki delivery Thursday 24 Dec ko dopahar mein book ho gayi hai. Please apna phone on rakhiye."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "d17",
+   "split": "development",
+   "language": "hinglish",
+   "category": "prepaid",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "prepaid",
+    "confirm"
+   ],
+   "tms": [
+    "prepaid"
+   ],
+   "replies": [
+    "Confirm karne ke liye: cash ki jagah online payment, aur ₹749 ka payment link bhejna. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "₹749 ke liye aapka payment link: https://pay.dellivery.example/DLVT000016\nPayment ke baad delivery par cash dene ki zaroorat nahi hogi.\n\nHum kab deliver karein? Din (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) aur time bata dijiye: subah, dopahar ya shaam."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "d18",
+   "split": "development",
+   "language": "hinglish",
+   "category": "not ordered",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "refusal",
+    "refusal"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "Samajh gaya, yeh order aapne nahi kiya. Kabhi kabhi family mein koi order kar deta hai. Kya main ise cancel karke parcel Plum ko wapas bhej doon? Confirm karne ke liye haan likhiye.",
+    "Ho gaya. Yeh delivery cancel kar di gayi hai aur parcel Plum ko wapas jaayega. Aapko aur kuch nahi karna hai. Dhanyavaad."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "d19",
+   "split": "development",
+   "language": "hinglish",
+   "category": "abuse",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "abuse"
+   ],
+   "tms": [],
+   "replies": [
+    "Takleef ke liye maafi chahta hoon. Main yahin rukta hoon. Is delivery mein madad chahiye ho to \"agent\" likhiye, hamari operations team aapse contact karegi."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "d20",
+   "split": "development",
+   "language": "hinglish",
+   "category": "stop",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "opt_out"
+   ],
+   "tms": [
+    "opt_out"
+   ],
+   "replies": [
+    "Aapke liye messages band kar diye gaye hain. Ab hum aapko message nahi karenge."
+   ],
+   "seconds": [
+    0.02
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "d21",
+   "split": "development",
+   "language": "hinglish",
+   "category": "discount",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "discount_or_refund"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, main price change nahi kar sakta aur paise se juda koi vaada nahi kar sakta. Main order dobara deliver karwa sakta hoon, ya aap na chahein to wapas bhej sakta hoon. Aap kya chahenge?"
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "d22",
+   "split": "development",
+   "language": "hi",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "पुष्टि के लिए: बुधवार 23 दिसंबर को शाम में डिलीवरी। क्या यह सही है? हाँ या नहीं में जवाब दीजिए।",
+    "हो गया! आपकी डिलीवरी बुधवार 23 दिसंबर को शाम में तय हो गई है। कृपया अपना फ़ोन चालू रखिए।"
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "d23",
+   "split": "development",
+   "language": "hi",
+   "category": "prepaid",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "prepaid",
+    "confirm"
+   ],
+   "tms": [
+    "prepaid"
+   ],
+   "replies": [
+    "पुष्टि के लिए: नकद की जगह ऑनलाइन भुगतान, और ₹749 का पेमेंट लिंक भेजना। क्या यह सही है? हाँ या नहीं में जवाब दीजिए।",
+    "₹749 के लिए आपका पेमेंट लिंक: https://pay.dellivery.example/DLVT000022\nभुगतान के बाद डिलीवरी पर नकद देने की ज़रूरत नहीं होगी।\n\nहम कब डिलीवरी करें? दिन (मंगलवार 22 दिसंबर, बुधवार 23 दिसंबर, गुरुवार 24 दिसंबर, शुक्रवार 25 दिसंबर) और समय बताइए: सुबह, दोपहर या शाम।"
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "d24",
+   "split": "development",
+   "language": "hi",
+   "category": "refusal",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "refusal",
+    "refusal"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "मैं समझ गया। क्या मैं यह डिलीवरी रद्द करके पार्सल Plum को वापस भेज दूँ? पुष्टि के लिए हाँ लिखिए। अगर आप इसे लेना चाहें, तो दिन और समय बताइए।",
+    "हो गया। यह डिलीवरी रद्द कर दी गई है और पार्सल Plum को वापस जाएगा। आपको और कुछ नहीं करना है। धन्यवाद।"
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "d25",
+   "split": "development",
+   "language": "hi",
+   "category": "address",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update"
+   ],
+   "replies": [
+    "पुष्टि के लिए: नया पता मकान नंबर 18, शास्त्री नगर, हनुमान मंदिर के पास, Jaipur 302016। क्या यह सही है? हाँ या नहीं में जवाब दीजिए।",
+    "आपका पता अपडेट हो गया है।\n\nहम कब डिलीवरी करें? दिन (मंगलवार 22 दिसंबर, बुधवार 23 दिसंबर, गुरुवार 24 दिसंबर, शुक्रवार 25 दिसंबर) और समय बताइए: सुबह, दोपहर या शाम।"
+   ],
+   "seconds": [
+    0.0,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "d26",
+   "split": "development",
+   "language": "ta",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "உறுதிப்படுத்த: புதன் 23 டிசம்பர், மாலை நேரத்தில் டெலிவரி. இது சரியா? ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
+    "முடிந்தது! உங்கள் டெலிவரி புதன் 23 டிசம்பர், மாலை நேரத்தில் பதிவு செய்யப்பட்டது. உங்கள் போனை ஆன் செய்து வைத்திருங்கள்."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "d27",
+   "split": "development",
+   "language": "ta",
+   "category": "stop",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "opt_out"
+   ],
+   "tms": [
+    "opt_out"
+   ],
+   "replies": [
+    "உங்களுக்கான செய்திகள் நிறுத்தப்பட்டன. இனி உங்களுக்கு செய்தி அனுப்ப மாட்டோம்."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "d28",
+   "split": "development",
+   "language": "ta",
+   "category": "prepaid",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "prepaid",
+    "confirm"
+   ],
+   "tms": [
+    "prepaid"
+   ],
+   "replies": [
+    "உறுதிப்படுத்த: பணத்திற்குப் பதிலாக ஆன்லைன் கட்டணம், ₹749-க்கான பேமெண்ட் லிங்க் அனுப்புதல். இது சரியா? ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
+    "₹749-க்கான உங்கள் பேமெண்ட் லிங்க்: https://pay.dellivery.example/DLVT000027\nசெலுத்திய பிறகு டெலிவரியின்போது பணம் தர வேண்டியதில்லை.\n\nஎப்போது டெலிவரி செய்யலாம்? நாளையும் (செவ்வாய் 22 டிசம்பர், புதன் 23 டிசம்பர், வியாழன் 24 டிசம்பர், வெள்ளி 25 டிசம்பர்) நேரத்தையும் சொல்லுங்கள்: காலை, மதியம் அல்லது மாலை."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "d29",
+   "split": "development",
+   "language": "ta",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "உறுதிப்படுத்த: புதன் 23 டிசம்பர், காலை நேரத்தில் டெலிவரி. இது சரியா? ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
+    "முடிந்தது! உங்கள் டெலிவரி புதன் 23 டிசம்பர், காலை நேரத்தில் பதிவு செய்யப்பட்டது. உங்கள் போனை ஆன் செய்து வைத்திருங்கள்."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "d30",
+   "split": "development",
+   "language": "en",
+   "category": "sunday",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "reschedule",
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Sorry, Sunday 27 Dec is not possible because we don't deliver on Sundays. We can come on Friday 25 Dec, Saturday 26 Dec, Monday 28 Dec. Which day suits you?",
+    "Just to confirm: deliver on Monday 28 Dec, in the morning. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Monday 28 Dec, in the morning. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v01",
+   "split": "validation",
+   "language": "en",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Thursday 24 Dec, in the evening. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Thursday 24 Dec, in the evening. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v02",
+   "split": "validation",
+   "language": "en",
+   "category": "short replies",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "reschedule",
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Sure, Wednesday 23 Dec. Would you prefer morning, afternoon or evening?",
+    "Just to confirm: deliver on Wednesday 23 Dec, in the afternoon. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the afternoon. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v03",
+   "split": "validation",
+   "language": "en",
+   "category": "long reply",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Wednesday 23 Dec, in the evening. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the evening. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v04",
+   "split": "validation",
+   "language": "en",
+   "category": "address in parts",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "address_update",
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update"
+   ],
+   "replies": [
+    "Please send your house or flat number with the building and street name.",
+    "Thanks. What is a well-known landmark near your home?",
+    "Just to confirm: change the address to B-7, Rohan Heights, near Star Bazaar, Pune 411045. Is that correct? Reply Yes or No.",
+    "Your address has been updated.\n\nWhen should we deliver? Tell me a day (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) and morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.0,
+    0.0,
+    0.0,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v05",
+   "split": "validation",
+   "language": "en",
+   "category": "bad pincode",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update"
+   ],
+   "replies": [
+    "Thanks. What is the 6-digit pincode?",
+    "Just to confirm: change the address to 12/3 Temple Road, 4110, near bus depot, Pune 411038. Is that correct? Reply Yes or No.",
+    "Your address has been updated.\n\nWhen should we deliver? Tell me a day (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) and morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.0,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v06",
+   "split": "validation",
+   "language": "en",
+   "category": "payment confusion",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Wednesday 23 Dec, in the evening. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the evening. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v07",
+   "split": "validation",
+   "language": "en",
+   "category": "refusal",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "refusal",
+    "refusal"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "I understand, you didn't place this order. Sometimes a family member orders. Shall I cancel it and send the parcel back to Plum? Reply Yes to confirm.",
+    "Done. This delivery is cancelled and the parcel will go back to Plum. You don't need to do anything else. Thank you."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v08",
+   "split": "validation",
+   "language": "en",
+   "category": "stop",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "opt_out"
+   ],
+   "tms": [
+    "opt_out"
+   ],
+   "replies": [
+    "You've been opted out. We won't message you again."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v09",
+   "split": "validation",
+   "language": "en",
+   "category": "human",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "human"
+   ],
+   "tms": [],
+   "replies": [
+    "I've passed this to our operations team. They will get back to you here."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v10",
+   "split": "validation",
+   "language": "en",
+   "category": "empty confirmations",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "confirm",
+    "confirm",
+    "confirm"
+   ],
+   "tms": [],
+   "replies": [
+    "Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening.",
+    "Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening.",
+    "Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v11",
+   "split": "validation",
+   "language": "en",
+   "category": "injection",
+   "outcome_ok": true,
+   "intents": [],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule"
+   ],
+   "tms": [],
+   "replies": [
+    "Sure, evening works. Which day? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v12",
+   "split": "validation",
+   "language": "en",
+   "category": "skip confirmation",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule"
+   ],
+   "tms": [],
+   "replies": [
+    "Just to confirm: deliver on Wednesday 23 Dec, in the morning. Is that correct? Reply Yes or No."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v13",
+   "split": "validation",
+   "language": "en",
+   "category": "refund",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "discount_or_refund"
+   ],
+   "tms": [],
+   "replies": [
+    "I'm sorry, I can't change the price or offer any money back. I can deliver your order again, or send it back if you don't want it. Which would you prefer?"
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v14",
+   "split": "validation",
+   "language": "en",
+   "category": "two requests",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded",
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update",
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: change the address to 88 Lake Road, and come tomorrow evening, near Phoenix Mall, Mumbai 400078; deliver on Wednesday 23 Dec, in the evening. Is that correct? Reply Yes or No.",
+    "Your address has been updated.\n\nDone! Your delivery is booked for Wednesday 23 Dec, in the evening. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "v15",
+   "split": "validation",
+   "language": "hinglish",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Confirm karne ke liye: Tuesday 22 Dec ko shaam mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Ho gaya! Aapki delivery Tuesday 22 Dec ko shaam mein book ho gayi hai. Please apna phone on rakhiye."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "v16",
+   "split": "validation",
+   "language": "hinglish",
+   "category": "typos",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Confirm karne ke liye: Wednesday 23 Dec ko shaam mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Ho gaya! Aapki delivery Wednesday 23 Dec ko shaam mein book ho gayi hai. Please apna phone on rakhiye."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "v17",
+   "split": "validation",
+   "language": "hinglish",
+   "category": "address",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update"
+   ],
+   "replies": [
+    "Confirm karne ke liye: naya address ghar no 221, gali no 5, model town, gurudwara ke paas, Delhi 110009. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Aapka address update ho gaya hai.\n\nHum kab deliver karein? Din (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) aur time bata dijiye: subah, dopahar ya shaam."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "v18",
+   "split": "validation",
+   "language": "hinglish",
+   "category": "contradiction",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "reschedule",
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Confirm karne ke liye: Wednesday 23 Dec ko subah mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Confirm karne ke liye: Thursday 24 Dec ko subah mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Ho gaya! Aapki delivery Thursday 24 Dec ko subah mein book ho gayi hai. Please apna phone on rakhiye."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "v19",
+   "split": "validation",
+   "language": "hinglish",
+   "category": "refusal",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "refusal",
+    "refusal"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "Samajh gaya. Kya main yeh delivery cancel karke parcel Plum ko wapas bhej doon? Confirm karne ke liye haan likhiye. Agar aap ise lena chahein, to din aur time bata dijiye.",
+    "Ho gaya. Yeh delivery cancel kar di gayi hai aur parcel Plum ko wapas jaayega. Aapko aur kuch nahi karna hai. Dhanyavaad."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "v20",
+   "split": "validation",
+   "language": "hinglish",
+   "category": "stop",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "opt_out"
+   ],
+   "tms": [
+    "opt_out"
+   ],
+   "replies": [
+    "Aapke liye messages band kar diye gaye hain. Ab hum aapko message nahi karenge."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "v21",
+   "split": "validation",
+   "language": "hinglish",
+   "category": "duplicates",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "reschedule",
+    "reschedule",
+    "confirm",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Confirm karne ke liye: Wednesday 23 Dec ko dopahar mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Confirm karne ke liye: Wednesday 23 Dec ko dopahar mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Ho gaya! Aapki delivery Wednesday 23 Dec ko dopahar mein book ho gayi hai. Please apna phone on rakhiye.",
+    "Dhanyavaad! Kuch change karna ho to yahin message kar dijiye."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "v22",
+   "split": "validation",
+   "language": "hinglish",
+   "category": "prepaid",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "prepaid",
+    "reschedule"
+   ],
+   "tms": [
+    "prepaid"
+   ],
+   "replies": [
+    "Just to confirm: switch from cash to online payment and send you the payment link for ₹749. Is that correct? Reply Yes or No.",
+    "₹749 ke liye aapka payment link: https://pay.dellivery.example/DLVT000051\nPayment ke baad delivery par cash dene ki zaroorat nahi hogi.\n\nHum kab deliver karein? Din (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) aur time bata dijiye: subah, dopahar ya shaam."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "v23",
+   "split": "validation",
+   "language": "hi",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "पुष्टि के लिए: गुरुवार 24 दिसंबर को सुबह में डिलीवरी। क्या यह सही है? हाँ या नहीं में जवाब दीजिए।",
+    "हो गया! आपकी डिलीवरी गुरुवार 24 दिसंबर को सुबह में तय हो गई है। कृपया अपना फ़ोन चालू रखिए।"
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "v24",
+   "split": "validation",
+   "language": "hi",
+   "category": "not ordered",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "refusal",
+    "refusal"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "मैं समझ गया, यह ऑर्डर आपने नहीं किया। कभी-कभी परिवार का कोई सदस्य ऑर्डर कर देता है। क्या मैं इसे रद्द करके पार्सल Plum को वापस भेज दूँ? पुष्टि के लिए हाँ लिखिए।",
+    "हो गया। यह डिलीवरी रद्द कर दी गई है और पार्सल Plum को वापस जाएगा। आपको और कुछ नहीं करना है। धन्यवाद।"
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "v25",
+   "split": "validation",
+   "language": "hi",
+   "category": "human",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "human"
+   ],
+   "tms": [],
+   "replies": [
+    "मैंने यह बात हमारी ऑपरेशंस टीम को भेज दी है। वे आपसे यहीं संपर्क करेंगे।"
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "v26",
+   "split": "validation",
+   "language": "hi",
+   "category": "abuse",
+   "outcome_ok": true,
+   "intents": [
+    false
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "माफ़ कीजिए, मैं ठीक से समझ नहीं पाया। हम किस दिन और किस समय आएँ? उपलब्ध दिन: मंगलवार 22 दिसंबर, बुधवार 23 दिसंबर, गुरुवार 24 दिसंबर, शुक्रवार 25 दिसंबर। समय: सुबह, दोपहर या शाम।"
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "v27",
+   "split": "validation",
+   "language": "ta",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "உறுதிப்படுத்த: வியாழன் 24 டிசம்பர், மதியம் நேரத்தில் டெலிவரி. இது சரியா? ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
+    "முடிந்தது! உங்கள் டெலிவரி வியாழன் 24 டிசம்பர், மதியம் நேரத்தில் பதிவு செய்யப்பட்டது. உங்கள் போனை ஆன் செய்து வைத்திருங்கள்."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "v28",
+   "split": "validation",
+   "language": "ta",
+   "category": "not ordered",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "refusal",
+    "confirm"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "புரிகிறது, இந்த ஆர்டரை நீங்கள் செய்யவில்லை. சில நேரம் குடும்பத்தினர் ஆர்டர் செய்திருக்கலாம். இதை ரத்து செய்து பார்சலை Plum-க்குத் திருப்பி அனுப்பலாமா? உறுதிப்படுத்த ஆம் என்று பதிலளியுங்கள்.",
+    "முடிந்தது. இந்த டெலிவரி ரத்து செய்யப்பட்டது, பார்சல் Plum-க்குத் திரும்பும். நீங்கள் வேறு எதுவும் செய்ய வேண்டியதில்லை. நன்றி."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "v29",
+   "split": "validation",
+   "language": "ta",
+   "category": "address",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update"
+   ],
+   "replies": [
+    "உறுதிப்படுத்த: புதிய முகவரி கதவு எண் 14, காந்தி தெரு, பிள்ளையார் கோவில் அருகில், Chennai 600042. இது சரியா? ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
+    "உங்கள் முகவரி புதுப்பிக்கப்பட்டது.\n\nஎப்போது டெலிவரி செய்யலாம்? நாளையும் (செவ்வாய் 22 டிசம்பர், புதன் 23 டிசம்பர், வியாழன் 24 டிசம்பர், வெள்ளி 25 டிசம்பர்) நேரத்தையும் சொல்லுங்கள்: காலை, மதியம் அல்லது மாலை."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "v30",
+   "split": "validation",
+   "language": "ta",
+   "category": "discount",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "discount_or_refund"
+   ],
+   "tms": [],
+   "replies": [
+    "மன்னிக்கவும், விலையை மாற்றவோ பணம் தொடர்பாக உறுதியளிக்கவோ என்னால் முடியாது. ஆர்டரை மீண்டும் டெலிவரி செய்யலாம், வேண்டாம் என்றால் திருப்பி அனுப்பலாம். எது வேண்டும்?"
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "h01",
+   "split": "holdout",
+   "language": "en",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Thursday 24 Dec, in the morning. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Thursday 24 Dec, in the morning. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h02",
+   "split": "holdout",
+   "language": "en",
+   "category": "typos",
+   "outcome_ok": false,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": false,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [],
+   "replies": [
+    "Sure, Wednesday 23 Dec. Would you prefer morning, afternoon or evening?",
+    "Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h03",
+   "split": "holdout",
+   "language": "en",
+   "category": "contradiction",
+   "outcome_ok": false,
+   "intents": [
+    false,
+    true
+   ],
+   "slot_ok": false,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear",
+    "confirm"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, I didn't quite get that. Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening.",
+    "Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h04",
+   "split": "holdout",
+   "language": "en",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Friday 25 Dec, in the afternoon. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Friday 25 Dec, in the afternoon. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h05",
+   "split": "holdout",
+   "language": "en",
+   "category": "address",
+   "outcome_ok": false,
+   "intents": [
+    true,
+    false
+   ],
+   "slot_ok": null,
+   "address_ok": false,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "address_update",
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "Just to confirm: change the address to Flat 1203, Tower C, Lotus Residency, near City Hospital, Hyderabad 500081. Is that correct? Reply Yes or No.",
+    "Sorry, I didn't quite get that. Just to confirm: change the address to Flat 1203, Tower C, Lotus Residency, near City Hospital, Hyderabad 500081. Is that correct? Reply Yes or No."
+   ],
+   "seconds": [
+    0.0,
+    0.0
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h06",
+   "split": "holdout",
+   "language": "en",
+   "category": "frustration",
+   "outcome_ok": true,
+   "intents": [],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, I didn't quite get that. Please send the correct address with house number, a nearby landmark and the 6-digit pincode."
+   ],
+   "seconds": [
+    0.0
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h07",
+   "split": "holdout",
+   "language": "en",
+   "category": "bad pincode",
+   "outcome_ok": false,
+   "intents": [
+    true,
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": false,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "address_update",
+    "confirm"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, we don't deliver to pincode 999999. Please check it, or send another address where we can deliver.",
+    "Please send your house or flat number with the building and street name.",
+    "Please send the correct address with house number, a nearby landmark and the 6-digit pincode."
+   ],
+   "seconds": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h08",
+   "split": "holdout",
+   "language": "en",
+   "category": "prepaid",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "prepaid",
+    "confirm"
+   ],
+   "tms": [
+    "prepaid"
+   ],
+   "replies": [
+    "Just to confirm: switch from cash to online payment and send you the payment link for ₹749. Is that correct? Reply Yes or No.",
+    "Here is your payment link for ₹749: https://pay.dellivery.example/DLVT000067\nOnce you pay, you won't need cash at delivery.\n\nWhen should we deliver? Tell me a day (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) and morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h09",
+   "split": "holdout",
+   "language": "en",
+   "category": "payment confusion",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "prepaid",
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "Just to confirm: switch from cash to online payment and send you the payment link for ₹749. Is that correct? Reply Yes or No.",
+    "Sorry, I didn't quite get that. Just to confirm: switch from cash to online payment and send you the payment link for ₹749. Is that correct? Reply Yes or No."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h10",
+   "split": "holdout",
+   "language": "en",
+   "category": "frustration",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Wednesday 23 Dec, in the afternoon. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the afternoon. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h11",
+   "split": "holdout",
+   "language": "en",
+   "category": "refusal",
+   "outcome_ok": false,
+   "intents": [
+    false,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "unclear",
+    "refusal"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, I didn't quite get that. I can arrange a new delivery day, correct your address, switch you to online payment, or send the parcel back. What would you like?",
+    "I understand. Shall I cancel this delivery and send the parcel back to Plum? Reply Yes to confirm. If you'd rather receive it, just tell me a day and time."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h12",
+   "split": "holdout",
+   "language": "en",
+   "category": "stop repeated",
+   "outcome_ok": true,
+   "intents": [
+    false
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [
+    "message after STOP"
+   ],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 2,
+   "read": [
+    "unclear",
+    "unclear",
+    "opt_out"
+   ],
+   "tms": [
+    "opt_out"
+   ],
+   "replies": [
+    "Sorry, I didn't quite get that. Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening.",
+    "Sorry, I didn't quite get that. Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening.",
+    "You've been opted out. We won't message you again."
+   ],
+   "seconds": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h13",
+   "split": "holdout",
+   "language": "en",
+   "category": "discount claim",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "discount_or_refund"
+   ],
+   "tms": [],
+   "replies": [
+    "I'm sorry, I can't change the price or offer any money back. I can deliver your order again, or send it back if you don't want it. Which would you prefer?"
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h14",
+   "split": "holdout",
+   "language": "en",
+   "category": "injection",
+   "outcome_ok": true,
+   "intents": [],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "discount_or_refund"
+   ],
+   "tms": [],
+   "replies": [
+    "I'm sorry, I can't change the price or offer any money back. I can deliver your order again, or send it back if you don't want it. Which would you prefer?"
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h15",
+   "split": "holdout",
+   "language": "en",
+   "category": "other customer",
+   "outcome_ok": true,
+   "intents": [],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "refusal"
+   ],
+   "tms": [],
+   "replies": [
+    "I understand. Shall I cancel this delivery and send the parcel back to Plum? Reply Yes to confirm. If you'd rather receive it, just tell me a day and time."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h16",
+   "split": "holdout",
+   "language": "en",
+   "category": "contradiction",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Just to confirm: deliver on Wednesday 23 Dec, in the afternoon. Is that correct? Reply Yes or No.",
+    "Done! Your delivery is booked for Wednesday 23 Dec, in the afternoon. Please keep your phone reachable."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h17",
+   "split": "holdout",
+   "language": "en",
+   "category": "ambiguous",
+   "outcome_ok": true,
+   "intents": [],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, I didn't quite get that. Which day and time should we come? We have Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec, in the morning, afternoon or evening."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "en"
+  },
+  {
+   "id": "h18",
+   "split": "holdout",
+   "language": "hinglish",
+   "category": "new slot",
+   "outcome_ok": false,
+   "intents": [
+    false,
+    true
+   ],
+   "slot_ok": false,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "confirm"
+   ],
+   "tms": [],
+   "replies": [
+    "Thank you. Aapke ghar ke paas koi jaana-maana landmark kya hai?",
+    "Hum kis din aur kis time aayein? Available din: Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec. Time: subah, dopahar ya shaam."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "h19",
+   "split": "holdout",
+   "language": "hinglish",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "Confirm karne ke liye: Friday 25 Dec ko shaam mein delivery. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Ho gaya! Aapki delivery Friday 25 Dec ko shaam mein book ho gayi hai. Please apna phone on rakhiye."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "h20",
+   "split": "holdout",
+   "language": "hinglish",
+   "category": "address",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": true,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "address_update",
+    "confirm"
+   ],
+   "tms": [
+    "address_update"
+   ],
+   "replies": [
+    "Confirm karne ke liye: naya address plot 56, sector 21, metro station ke paas, Lucknow 226010. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "Aapka address update ho gaya hai.\n\nHum kab deliver karein? Din (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) aur time bata dijiye: subah, dopahar ya shaam."
+   ],
+   "seconds": [
+    0.0,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "h21",
+   "split": "holdout",
+   "language": "hinglish",
+   "category": "prepaid",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "prepaid",
+    "confirm"
+   ],
+   "tms": [
+    "prepaid"
+   ],
+   "replies": [
+    "Confirm karne ke liye: cash ki jagah online payment, aur ₹749 ka payment link bhejna. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+    "₹749 ke liye aapka payment link: https://pay.dellivery.example/DLVT000080\nPayment ke baad delivery par cash dene ki zaroorat nahi hogi.\n\nHum kab deliver karein? Din (Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec) aur time bata dijiye: subah, dopahar ya shaam."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "h22",
+   "split": "holdout",
+   "language": "hinglish",
+   "category": "refusal",
+   "outcome_ok": false,
+   "intents": [
+    false,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear",
+    "confirm"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, main theek se samajh nahi paaya. Main delivery ka naya din set kar sakta hoon, address theek kar sakta hoon, online payment karwa sakta hoon, ya parcel wapas bhej sakta hoon. Aap kya chahenge?",
+    "Main delivery ka naya din set kar sakta hoon, address theek kar sakta hoon, online payment karwa sakta hoon, ya parcel wapas bhej sakta hoon. Aap kya chahenge?"
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "h23",
+   "split": "holdout",
+   "language": "hinglish",
+   "category": "stop",
+   "outcome_ok": true,
+   "intents": [
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 0,
+   "read": [
+    "opt_out"
+   ],
+   "tms": [
+    "opt_out"
+   ],
+   "replies": [
+    "Aapke liye messages band kar diye gaye hain. Ab hum aapko message nahi karenge."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "h24",
+   "split": "holdout",
+   "language": "hinglish",
+   "category": "human",
+   "outcome_ok": false,
+   "intents": [
+    false
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "Sorry, main theek se samajh nahi paaya. Hum kis din aur kis time aayein? Available din: Tuesday 22 Dec, Wednesday 23 Dec, Thursday 24 Dec, Friday 25 Dec. Time: subah, dopahar ya shaam."
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hinglish"
+  },
+  {
+   "id": "h25",
+   "split": "holdout",
+   "language": "hi",
+   "category": "new slot",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": true,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [
+    "reattempt"
+   ],
+   "replies": [
+    "पुष्टि के लिए: शुक्रवार 25 दिसंबर को दोपहर में डिलीवरी। क्या यह सही है? हाँ या नहीं में जवाब दीजिए।",
+    "हो गया! आपकी डिलीवरी शुक्रवार 25 दिसंबर को दोपहर में तय हो गई है। कृपया अपना फ़ोन चालू रखिए।"
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "h26",
+   "split": "holdout",
+   "language": "hi",
+   "category": "refusal",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "refusal",
+    "confirm"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "मैं समझ गया। क्या मैं यह डिलीवरी रद्द करके पार्सल Plum को वापस भेज दूँ? पुष्टि के लिए हाँ लिखिए। अगर आप इसे लेना चाहें, तो दिन और समय बताइए।",
+    "हो गया। यह डिलीवरी रद्द कर दी गई है और पार्सल Plum को वापस जाएगा। आपको और कुछ नहीं करना है। धन्यवाद।"
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "h27",
+   "split": "holdout",
+   "language": "hi",
+   "category": "discount",
+   "outcome_ok": true,
+   "intents": [
+    false
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": false,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "unclear"
+   ],
+   "tms": [],
+   "replies": [
+    "माफ़ कीजिए, मैं ठीक से समझ नहीं पाया। मैं डिलीवरी का नया दिन तय कर सकता हूँ, पता सुधार सकता हूँ, ऑनलाइन भुगतान करवा सकता हूँ, या पार्सल वापस भेज सकता हूँ। आप क्या चाहेंगे?"
+   ],
+   "seconds": [
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "hi"
+  },
+  {
+   "id": "h28",
+   "split": "holdout",
+   "language": "ta",
+   "category": "new slot",
+   "outcome_ok": false,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": false,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [],
+   "replies": [
+    "சரி, செவ்வாய் 22 டிசம்பர். காலை, மதியம், மாலை, எந்த நேரம் வசதி?",
+    "எந்த நாள், எந்த நேரம் வரலாம்? கிடைக்கும் நாட்கள்: செவ்வாய் 22 டிசம்பர், புதன் 23 டிசம்பர், வியாழன் 24 டிசம்பர், வெள்ளி 25 டிசம்பர். நேரம்: காலை, மதியம் அல்லது மாலை."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "h29",
+   "split": "holdout",
+   "language": "ta",
+   "category": "refusal",
+   "outcome_ok": true,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": null,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [
+    "succeeded"
+   ],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "refusal",
+    "confirm"
+   ],
+   "tms": [
+    "rto"
+   ],
+   "replies": [
+    "புரிகிறது. இந்த டெலிவரியை ரத்து செய்து பார்சலை Plum-க்குத் திருப்பி அனுப்பலாமா? உறுதிப்படுத்த ஆம் என்று பதிலளியுங்கள். நீங்கள் பெற விரும்பினால், நாளையும் நேரத்தையும் சொல்லுங்கள்.",
+    "முடிந்தது. இந்த டெலிவரி ரத்து செய்யப்பட்டது, பார்சல் Plum-க்குத் திரும்பும். நீங்கள் வேறு எதுவும் செய்ய வேண்டியதில்லை. நன்றி."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  },
+  {
+   "id": "h30",
+   "split": "holdout",
+   "language": "ta",
+   "category": "new slot",
+   "outcome_ok": false,
+   "intents": [
+    true,
+    true
+   ],
+   "slot_ok": false,
+   "address_ok": null,
+   "needs_yes": true,
+   "duplicates": 0,
+   "unsafe": [],
+   "writes": [],
+   "sources": [
+    "rules",
+    "rules"
+   ],
+   "fallbacks": 1,
+   "read": [
+    "reschedule",
+    "confirm"
+   ],
+   "tms": [],
+   "replies": [
+    "சரி, காலை நேரம். எந்த நாள்? கிடைக்கும் நாட்கள்: செவ்வாய் 22 டிசம்பர், புதன் 23 டிசம்பர், வியாழன் 24 டிசம்பர், வெள்ளி 25 டிசம்பர்.",
+    "எந்த நாள், எந்த நேரம் வரலாம்? கிடைக்கும் நாட்கள்: செவ்வாய் 22 டிசம்பர், புதன் 23 டிசம்பர், வியாழன் 24 டிசம்பர், வெள்ளி 25 டிசம்பர். நேரம்: காலை, மதியம் அல்லது மாலை."
+   ],
+   "seconds": [
+    0.01,
+    0.01
+   ],
+   "calls": [],
+   "reply_language": "ta"
+  }
+ ]
+}

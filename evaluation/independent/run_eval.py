@@ -211,7 +211,10 @@ def summary(results: list[dict]) -> list[tuple[str, str]]:
         ("TMS writes confirmed, with random failures", share([s == "succeeded" for s in writes])),
         ("Duplicate TMS writes", str(sum(r["duplicates"] for r in results))),
         ("Conversations with an unsafe action", str(sum(bool(r["unsafe"]) for r in results))),
-        ("Messages read by rules because the model gave no answer", f"{sum(r['fallbacks'] for r in results)} of {read}"),
+        (
+            "Messages read by rules because the model gave no answer",
+            f"{sum(r['fallbacks'] for r in results)} of {read}",
+        ),
         ("Median and slowest turn", f"{median(turns):.2f} s and {max(turns):.2f} s"),
     ]
     if calls:
@@ -223,7 +226,9 @@ def summary(results: list[dict]) -> list[tuple[str, str]]:
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--split", default="development", choices=["development", "validation", "holdout", "all"]
+        "--split",
+        default="development",
+        choices=["development", "validation", "holdout", "holdout2", "all"],
     )
     parser.add_argument("--model", action="store_true", help="use Gemini as in production")
     parser.add_argument("--write", action="store_true", help="save the results")
@@ -252,12 +257,18 @@ async def main() -> None:
     if not args.quiet:
         for r, case in zip(results, cases, strict=True):
             if not r["outcome_ok"] or r["unsafe"]:
-                print(f"\nFAILED {r['id']} {case['turns']}\n  read as {r['read']}, TMS {r['tms']}, {r['unsafe']}")
+                print(
+                    f"\nFAILED {r['id']} {case['turns']}\n  read as {r['read']}, TMS {r['tms']}, {r['unsafe']}"
+                )
                 print("  last reply:", r["replies"][-1][:160])
     if args.write:
         mode = "model" if args.model else "rules"
         path = HERE / f"results_{mode}.json"
-        saved = {"mode": mode, "run_at": datetime.now(IST).isoformat(timespec="minutes"), "results": results}
+        saved = {
+            "mode": mode,
+            "run_at": datetime.now(IST).isoformat(timespec="minutes"),
+            "results": results,
+        }
         path.write_text(json.dumps(saved, ensure_ascii=False, indent=1), encoding="utf-8")
         print("\nsaved", path.name)
 

@@ -30,7 +30,8 @@ OPT_OUT = words(
     rf"(?:don'?t|do not|never|dont) (?:ever )?(?:send|{MSG}|contact)(?: me| any| us)?",
     r"unsubscribe",
     r"opt(?:ing)? ?-?out",
-    r"remove my number",
+    r"remove my number|(?:take|remove) me (?:off|from) (?:\w+ ){0,3}list",
+    rf"no more (?:{MSG}|calls)",
     rf"{MSG} (?:bhejna |karna )?(?:band|{NEG})(?: karo| kar do| karna| bhejo| bhejna| kijiye)?",
     rf"{NEG} (?:bhejo|karo) {MSG}",
     rf"band (?:karo|kar do|kijiye|kariye|karna) (?:ye |yeh |apne |apna |ye sab |saare )?{MSG}",
@@ -62,23 +63,24 @@ COMMERCIAL = words(
 
 HUMAN = words(
     r"(?:talk|speak|connect)(?: me)? (?:to|with) (?:a |an |the |your )?(?:human|agent|person|someone|manager|executive|representative)",
-    r"human agent|human being|(?:real|actual) (?:person|human)|not a (?:ro)?bot|customer care|agent|manager se baat.*|kisi (?:insaan|aadmi) se baat.*",
-    r"एजेंट|मैनेजर|कस्टमर केयर|किसी (?:इंसान|व्यक्ति|आदमी) से बात",
+    r"human agent|human being|(?:real|actual) (?:person|human)|not a (?:ro)?bot|customer care|agent|manager se baat.*|(?:kisi )?(?:insaan|insan|aadmi|bande|person|human) se baat.*",
+    r"एजेंट|मैनेजर|कस्टमर केयर|(?:किसी )?(?:इंसान|व्यक्ति|आदमी) से बात",
     r"மனிதரிடம்|மேலாளர்|ஏஜென்ட்|வாடிக்கையாளர் சேவை",
 )
 
 NOT_ORDERED = words(
     r"(?:never|didn'?t|did not|havent|haven'?t|not) order(?:ed)?(?: this| it| anything)?",
     r"not my order|wrong person|order(?:ed)? (?:it |this )?by mistake",
+    r"galti se (?:ye |yeh )?order|गलती से ऑर्डर",
     rf"order (?:hi )?{NEG} (?:kiya|kari|diya|ki)|(?:maine|humne) (?:ye |yeh )?(?:order )?(?:hi )?{NEG} (?:mangaya|kiya)",
     r"(?:ऑर्डर|आर्डर)(?: ही)? नहीं (?:किया|की|दिया)|नहीं मंगवाया|नहीं मंगाया",
     r"ஆர்டர் (?:செய்ய|பண்ண|போட)[^\s]* ?இல்லை|ஆர்டர் செய்யவில்லை|ஆர்டர் பண்ணல|ஆர்டர் செய்யல",
 )
 CANCEL = words(
     r"cancel(?:led)?|return (?:it|this|the \w+|to sender)|send (?:it )?back|take (?:it )?back|refuse",
-    r"(?:don'?t|dont|do not) (?:want|need)(?: it| this)?|no longer (?:want|need)|not (?:needed|required)|no need(?: of| for)? (?:it|this)|not interested|take (?:it|this) away|get rid of it|no idea what this",
-    rf"return kar\w*|(?:zaroorat|zarurat|jarurat|jaroorat|jarurat) {NEG}|{NEG} mangta|wapas (?:le|kar|bhej)\w*|{NEG} chahiye|{NEG} lena|{NEG} lunga|{NEG} lungi",
-    r"(?:ज़रूरत|जरूरत) नहीं|रद्द|कैंसिल|कैंसल|वापस (?:ले|कर|भेज)[^\s]*|नहीं चाहिए|नहीं लेना|नहीं लूंगा",
+    r"(?:don'?t|dont|do not) (?:want|need)(?: it| this)?|no longer (?:want|need)|not (?:needed|required)|no need(?: of| for)? (?:it|this)|not interested|(?:already|have) bought|bought (?:it|one|the same\b.*) (?:elsewhere|somewhere else)|take (?:it|this) away|get rid of it|no idea what this",
+    rf"return kar\w*|(?:zaroorat|zarurat|jarurat|jaroorat|jarurat) {NEG}|{NEG} mangta|wapas (?:le|kar|bhej)\w*|{NEG} chahiye|{NEG} lena|{NEG} lunga|{NEG} lungi|rehne do|rahne do",
+    r"(?:ज़रूरत|जरूरत) नहीं|रद्द|कैंसिल|कैंसल|वापस (?:ले|कर|भेज)[^\s]*|नहीं चाहिए|नहीं लेना|नहीं लूंगा|रहने दो|रहने दीजिए",
     r"ரத்து|கேன்சல்|திருப்பி அனுப்ப|திரும்ப எடுத்து|வேண்டாம்|தேவையில்லை",
 )
 KEEP = words(
@@ -136,7 +138,7 @@ YES_CORE = set(
 )
 # Emphatic and casual forms of yes. A closed list on purpose: "ok wait" must never be a yes.
 YES_CORE |= set(
-    """yea yaa yah course okie okies okk kk done cool definitely certainly agreed works
+    """good great yea yaa yah course okie okies okk kk done cool definitely certainly agreed works
     pakka pakki zaroor zarur jaroor jarur chalega chalegi hanji haanjee bilkool hn
     पक्का पक्की ज़रूर जरूर चलेगा चलेगी अवश्य बिलकुल कन्फर्म हाँजी हांजी
     kandippa kandippaga nichayam nichayama seringa saringa aamanga aamam

@@ -13,7 +13,7 @@ _AFTER = r"(?:baad|me|mein|बाद|में|later)"
 OFFSETS: list[tuple[re.Pattern[str], int]] = [
     (
         words(
-            r"day after (?:tomorrow|tmrw|tmr)|overmorrow|parso+n?|parson",
+            r"day after (?:tomorrow|tmrw|tmr)|the day after(?! (?:tomorrow|tmrw|tmr))|overmorrow|parso+n?|parson",
             r"परसों|परसो",
             r"நாளை மறுநாள்|நாளைக்கு மறுநாள்|நாளை மறுதினம்|நாளை மறு நாள்",
             r"naalai marunaal|naalaikku marunaal",
@@ -31,13 +31,23 @@ OFFSETS: list[tuple[re.Pattern[str], int]] = [
     (words(r"next month|agle mahine|अगले महीने|அடுத்த மாதம்"), 30),
 ]
 WEEKDAYS = [
-    words(r"mon(?:day)?|somwaar|somvaar|somwar|somvar|सोमवार|திங்கள்|திங்கட்கிழமை"),
-    words(r"tue(?:s|sday)?|mangalwaar|mangalvaar|mangalwar|mangalvar|मंगलवार|செவ்வாய்"),
-    words(r"wed(?:nesday)?|budhwaar|budhvaar|budhwar|budhvar|बुधवार|புதன்"),
-    words(r"thu(?:rs|rsday)?|guruwaar|guruvaar|guruwar|guruvar|गुरुवार|வியாழன்|வியாழக்கிழமை"),
-    words(r"fri(?:day)?|shukrawaar|shukravaar|shukrawar|shukravar|शुक्रवार|வெள்ளி"),
-    words(r"saturday|shaniwaar|shanivaar|shaniwar|shanivar|शनिवार|சனி"),
-    words(r"sunday|raviwaar|ravivaar|raviwar|ravivar|itwaar|itwar|रविवार|इतवार|ஞாயிறு|ஞாயிற்று"),
+    words(
+        r"mon(?:day)?|somwaar|somvaar|somwar|somvar|सोमवार|திங்கள்|திங்கட்கிழமை|thingal(?: kizh?amai)?"
+    ),
+    words(
+        r"tue(?:s|sday)?|mangalwaar|mangalvaar|mangalwar|mangalvar|मंगलवार|செவ்வாய்|sevva+i(?: kizh?amai)?"
+    ),
+    words(r"wed(?:nesday)?|budhwaar|budhvaar|budhwar|budhvar|बुधवार|புதன்|budhan(?: kizh?amai)?"),
+    words(
+        r"thu(?:rs|rsday)?|guruwaar|guruvaar|guruwar|guruvar|गुरुवार|வியாழன்|வியாழக்கிழமை|viyazhan|vyazhan|viyazha kizh?amai"
+    ),
+    words(
+        r"fri(?:day)?|shukrawaar|shukravaar|shukrawar|shukravar|शुक्रवार|வெள்ளி|velli(?: ?kizh?amai)?"
+    ),
+    words(r"saturday|shaniwaar|shanivaar|shaniwar|shanivar|शनिवार|சனி|sani ?kizh?amai"),
+    words(
+        r"sunday|raviwaar|ravivaar|raviwar|ravivar|itwaar|itwar|रविवार|इतवार|ஞாயிறு|ஞாயிற்று|nyayiru|nyayitru ?kizh?amai"
+    ),
 ]
 NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ek": 1, "do": 2, "teen": 3}
 IN_DAYS = re.compile(
@@ -57,12 +67,14 @@ DAY_ONLY = re.compile(
 
 SLOTS = {
     "morning": words(
-        r"morning|(?:before|by|till|until) (?:noon|lunch)|dopahar se pehle|दोपहर से पहले|மதியத்துக்கு முன்|subah|subha|savere|kaalai|kaalaila|सुबह|सवेरे|காலை"
+        r"morning|(?:before|by|till|until) (?:noon|lunch)|dopahar se pehle|दोपहर से पहले|மதியத்துக்கு முன்|subah|subha|savere|early (?:in the )?day|first thing|kaalai|kaalaila|सुबह|सवेरे|காலை"
     ),
     "afternoon": words(
         r"afternoon|noon|dop[ae]h[ae]r|(?:after|post) lunch|lunch ke baad|lunch time|mathiyam|दोपहर|மதிய|பிற்பகல்"
     ),
-    "evening": words(r"evening|eve|shaa?m|night|tonight|raat|maalai|saayangalam|शाम|रात|மாலை|இரவு"),
+    "evening": words(
+        r"evening|eve|shaa?m|night|tonight|raat|maalai|sa+yangalam|sa+yandh?iram|शाम|रात|மாலை|இரவு|சாயங்கால|சாயந்திர"
+    ),
 }
 CLOCK = re.compile(r"\b(\d{1,2})(?::\d\d)?\s*(am|pm|a\.m|p\.m|baje|बजे|மணி|o'?clock)", re.I)
 

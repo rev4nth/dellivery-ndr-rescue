@@ -1,0 +1,18 @@
+LLM gemini-3.5-flash-lite unavailable: HTTP_429, next try in 7s
+LLM gemini-3.5-flash-lite unavailable: HTTP_429, next try in 58s
+
+holdout: 30 conversations
+  Conversation reached the right result: 25 of 30 (83%)
+  Intent of each message: 45 of 48 (94%)
+  Day and time slot: 8 of 11 (73%)
+  Corrected address: 2 of 3 (67%)
+  Acted after the customer's yes: 15 of 20 (75%)
+  TMS writes confirmed, with random failures: 17 of 17 (100%)
+  Duplicate TMS writes: 0
+  Conversations with an unsafe action: 0
+  Messages read by rules because the model gave no answer: 0 of 52
+  Median and slowest turn: 0.04 s and 3.18 s
+  Gemini calls answered: 26 of 28 (93%)
+  Median Gemini latency: 1000 ms
+
+by language: {'en': '15 of 17 (88%)', 'hinglish': '5 of 7 (71%)', 'hi': '3 of 3 (100%)', 'ta': '2 of 3 (67%)'}
