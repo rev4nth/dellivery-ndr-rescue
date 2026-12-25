@@ -522,7 +522,7 @@ Phase 1 should reuse the current models and client factory. It should not rewrit
 
 ## 13. Findings during the build
 
-The gaps listed in section 3 are closed, except for the live deployment. `IMPLEMENTATION_PLAN.md` has the current status.
+The gaps listed in section 3 are closed. `IMPLEMENTATION_PLAN.md` has the current status.
 
 ### TMS, observed on disposable sandbox tenants
 

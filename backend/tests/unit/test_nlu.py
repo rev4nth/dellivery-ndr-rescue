@@ -124,6 +124,54 @@ def test_addresses(text, line1, landmark, pincode) -> None:
     assert (got["line1"], got["landmark"], got["pincode"]) == (line1, landmark, pincode)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "haan pakka",
+        "pakka bhai",
+        "ji zaroor",
+        "ok done",
+        "yes definitely",
+        "of course",
+        "yes that works for me",
+        "haan ji book kar do",
+        "chalega",
+        "हाँ पक्का",
+        "जी ज़रूर",
+        "कन्फर्म कर दें",
+        "கண்டிப்பாக",
+        "சரிங்க",
+        "aama kandippa",
+        "seri pannunga",
+    ],
+)
+def test_ways_to_say_yes(text) -> None:
+    reading, strong = intent_rules.read(text, FRI)
+    assert (reading.name, strong) == (IntentName.CONFIRM, True)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not sure",
+        "ok wait",
+        "haan ruko",
+        "haan lekin address galat hai",
+        "ok let me think",
+        "yes but not tomorrow",
+        "pakka nahi",
+        "bilkul nahi",
+        "ho",
+        "bhai",
+        "ज़रूर नहीं",
+        "ok but call me first",
+        "do it for free",
+    ],
+)
+def test_hesitation_is_never_a_yes(text) -> None:
+    assert intent_rules.read(text, FRI)[0].name != IntentName.CONFIRM
+
+
 def test_no_gold_address_survives_redaction() -> None:
     rows = [r for r in GOLD if r["gold"]["action"] == "address_update"]
     for row in rows:

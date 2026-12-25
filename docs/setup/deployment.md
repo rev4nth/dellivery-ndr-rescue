@@ -2,7 +2,7 @@
 
 Target: one AWS EC2 host running three containers with Docker Compose. The database is the existing Supabase project. Do not add a PostgreSQL container, RDS, Redis, Kafka or Kubernetes.
 
-**Status:** not yet deployed. The Compose file and Dockerfiles were written on a machine without Docker, so the first `docker compose build` is still to be verified.
+**Status:** running on EC2. [EC2_DEPLOYMENT.md](../EC2_DEPLOYMENT.md) describes that server and its daily operation. This page covers what any deployment needs.
 
 | Service | Runs | Port |
 |---|---|---|
@@ -14,7 +14,7 @@ Target: one AWS EC2 host running three containers with Docker Compose. The datab
 
 - Install Docker with the Compose plugin. Use at least 2 GB of memory, because the frontend build needs it.
 - Open 80 and 443 to the public and 22 to your own address.
-- Put a TLS proxy (an AWS load balancer, Caddy or nginx) in front, with one hostname for port 3000 and one for port 8000. The operator token and customer details must not travel over plain HTTP.
+- Put nginx in front with `infra/nginx/ndr-rescue.conf`. Compose publishes ports 3000 and 8000 on loopback only. Add TLS as soon as there is a domain: the operator token and customer details must not travel over plain HTTP.
 
 ## 2. Configure `.env`
 
@@ -25,7 +25,7 @@ Start from `.env.example`. These values differ from local development:
 | `APP_ENV` | `production` |
 | `OPS_API_TOKEN` | A long random string. Without it the console API answers 503 |
 | `CORS_ORIGINS` | The public console address, for example `https://ndr.example.com` |
-| `NEXT_PUBLIC_API_URL` | The public API address. It is compiled into the frontend, so rebuild after changing it |
+| `NEXT_PUBLIC_API_URL` | `/` when the proxy serves the console and API on one address. It is compiled into the frontend, so rebuild after changing it |
 | `EVAL_HOOKS_ENABLED` | `true` for the graded deployment |
 | `LLM_MODEL` | `gemini-3.5-flash-lite`. `gemini-2.5-flash` returned 404 for the project key on 25 Dec 2026 |
 
@@ -47,9 +47,9 @@ Migrations should use the direct Supabase connection if the pooler causes troubl
 ## 4. Verify
 
 ```bash
-curl https://<api-host>/health
-curl -o /dev/null -w "%{http_code}\n" https://<api-host>/api/v1/cases    # expect 401
-cd backend && uv run python ../evaluation/scripts/live_eval.py --api https://<api-host>
+curl https://<host>/health
+curl -o /dev/null -w "%{http_code}\n" https://<host>/api/v1/cases    # expect 401
+cd backend && uv run python ../evaluation/scripts/live_eval.py --api https://<host>
 ```
 
 Then open the console, sign in with the operator token, and check that the top bar says the NDR feed was updated recently.

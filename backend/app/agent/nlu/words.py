@@ -131,10 +131,25 @@ YES_CORE = set(
     haan han haa ha haanji sahi theek thik thk bilkul kardo हाँ हां हा सही ठीक बिल्कुल ओके यस जी
     ஆம் ஆமாம் ஆமா சரி சரியானது சரிதான் ஓகே உறுதி aama aamaam seri sari 👍 ✅""".split()
 )
+# Emphatic and casual forms of yes. A closed list on purpose: "ok wait" must never be a yes.
+YES_CORE |= set(
+    """yea yaa yah course okie okies okk kk done cool definitely certainly agreed works
+    pakka pakki zaroor zarur jaroor jarur chalega chalegi hanji haanjee bilkool hn
+    पक्का पक्की ज़रूर जरूर चलेगा चलेगी अवश्य बिलकुल कन्फर्म हाँजी हांजी
+    kandippa kandippaga nichayam nichayama seringa saringa aamanga aamam
+    கண்டிப்பாக கண்டிப்பா நிச்சயமாக நிச்சயமா சரிங்க ஆமாங்க ஆமாமா""".split()
+)
+YES_TOKENS |= YES_CORE | set(
+    """of course for me works book it kr krdo karde kardijiye karna dena de ho
+    sir madam ma'am maam bhai bhaiya bro boss anna akka da pa ok
+    भाई भैया सर मैडम दें दीजिये करें बुक
+    pannunga pannidunga podunga பண்ணுங்க பண்ணுங்கள் செய்யுங்க பண்ணிடுங்க அண்ணா சார்""".split()
+)
 NO_TOKENS = set(
     """no nope nah not n wrong incorrect that's thats it is this that correct right
     nahi nahin nai nhi na galat hai ji sahi नहीं ना नही गलत ग़लत है जी सही
-    இல்லை இல்ல தவறு தப்பு illa illai""".split()
+    இல்லை இல்ல தவறு தப்பு illa illai
+    bilkul bhai bhaiya sir madam thanks thank you बिल्कुल बिलकुल भाई सर""".split()
 )
 NO_CORE = set(
     """no nope nah not wrong incorrect nahi nahin nai nhi na galat नहीं ना नही गलत ग़लत

@@ -113,7 +113,7 @@ Do not run migrations until `DATABASE_URL` points at Supabase.
 
 ## Deployment
 
-See `docs/setup/deployment.md`. The containers have not yet been built or deployed.
+The pilot runs on AWS EC2. See `docs/EC2_DEPLOYMENT.md` for that server and `docs/setup/deployment.md` for deployment in general.
 
 ## Source material
 
