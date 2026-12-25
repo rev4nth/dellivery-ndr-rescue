@@ -2,7 +2,9 @@
 
 import re
 
-from app.agent.nlu.words import INDIC
+from app.agent.nlu.dates import SLOTS, day_spans
+from app.agent.nlu.vocabulary import COMMON
+from app.agent.nlu.words import INDIC, words
 
 ADDRESS_WORDS = re.compile(
     r"\b(?:flat|house|plot|door|h\.? ?no|hno|makaa?n|gali|street|st|road|rd|nagar|sector|colony|lane|"
@@ -42,7 +44,7 @@ LEAD_IN = re.compile(
     r"[\s:,\-]*)+(?=\S)",
     re.I,
 )
-TRAILING = re.compile(r"[\s,;:\-]+(?:hai|है|and|aur|please|pls)?[\s,;:.\-]*$", re.I)
+TRAILING = re.compile(r"[\s,;:\-]+(?:hai|है|and|aur|और|mein|में|please|pls)?[\s,;:.\-]*$", re.I)
 CITY = re.compile(
     r"\b(delhi|new delhi|lucknow|jaipur|mumbai|pune|hyderabad|bengaluru|bangalore|chennai|"
     r"coimbatore|patna)\b(?=\s*(?:[,.\-]|$))",
@@ -61,6 +63,63 @@ _TIME_DIGITS = re.compile(
 
 def _has_house_digit(text: str) -> bool:
     return any(ch.isdigit() for ch in _TIME_DIGITS.sub(" ", text))
+
+
+_UNIT = r"flat|house|plot|door|room|shop|office|ghar|makaa?n|tower|block|building|h\.?"
+_NUMBERED = r"(?:\s*(?:no|number|num|nambar|numbar)\b\.?)?"
+# "house number is B-22": the words around the number are not part of the address.
+_HOUSE_IS = re.compile(rf"\b(?:house|ghar|makaa?n){_NUMBERED}\s+(?:is|hai)\s+(?=\S*\d)", re.I)
+_UNIT_IS = re.compile(
+    rf"\b(flat|plot|door|room|shop|office){_NUMBERED}\s+(?:is|hai)\s+(?=\S*\d)", re.I
+)
+_IS_AFTER = re.compile(r"(?<=\d)([A-Za-z]?)\s+(?:hai|है|ஆகும்)(?=\s*(?:[,.;।]|$))", re.I)
+_STARTS = re.compile(rf"\b(?:{_UNIT}){_NUMBERED}\s*[:#-]?\s*(?=[A-Za-z]{{0,2}}-?\d)|\S*\d", re.I)
+_REQUEST = words(
+    r"deliver(?:y|ed)?|send|come|bring|schedule|reschedule|drop(?: it)?|bhej\w*|aa ?jao|aa ?jana|aana",
+    r"de dena|laana|lana|vaanga|anuppu\w*",
+    r"भेज[^\s]*|आ जाइए|आइए|आना|डिलीवर[^\s]*|डिलीवरी|लाना",
+    r"அனுப்பு|வாங்க|வாருங்கள்|வரவும்|டெலிவரி",
+)
+_JOIN = re.compile(r"(\s*[,;।\n]\s*|\.\s+|\s+(?:and also|and|also|aur|और|मेहरबानी|மற்றும்)\s+)", re.I)
+
+
+def _asks_for_delivery(text: str) -> bool:
+    """A day with a time slot, or a delivery verb with either: "monday morning", "kal bhejna".
+
+    A weekday alone is kept, because Somwar Peth and Budhwar Peth are real places.
+    """
+    lowered = text.lower()
+    day = bool(day_spans(lowered))
+    slot = any(pattern.search(lowered) for pattern in SLOTS.values())
+    return (day and slot) or (bool(_REQUEST.search(text)) and (day or slot))
+
+
+def _without_requests(text: str) -> str:
+    """Remove "... and deliver monday morning" so that it cannot end up on the parcel label."""
+    pieces = _JOIN.split(text)
+    kept = pieces[0]
+    if not _has_house_digit(kept) and _asks_for_delivery(kept):
+        kept = ""
+    for joint, piece in zip(pieces[1::2], pieces[2::2], strict=True):
+        house = _has_house_digit(piece)
+        if not house and (_asks_for_delivery(piece) or not piece.strip()):
+            continue
+        # "Flat 2 and 3" stays as typed; a dropped neighbour leaves a comma at most.
+        kept = f"{kept}{joint}{piece}" if kept.strip() else piece
+    # The request can also follow the address without a comma: "88 Lake Road monday morning".
+    for start, _ in day_spans(kept.lower()):
+        if _has_house_digit(kept[:start]) and _asks_for_delivery(kept[start:]):
+            return kept[:start]
+    return kept
+
+
+def _without_lead_in(text: str) -> str:
+    """Drop "send it to", "main rehta hoon" and the like, but only if every word is ordinary."""
+    start = _STARTS.search(text)
+    if start is None or start.start() == 0:
+        return text
+    before = re.findall(r"[^\W\d_]+(?:'[a-z]+)?", text[: start.start()].lower())
+    return text[start.start() :] if all(word in COMMON for word in before) else text
 
 
 def looks_like_address(text: str) -> bool:
@@ -100,7 +159,7 @@ def parse_address(text: str, awaiting: str | None = None) -> dict[str, str]:
     )
 
     if match := LANDMARK_BEFORE.search(rest) or LANDMARK_AFTER.search(rest):
-        value = _clean(match.group(1))
+        value = _clean(_without_requests(match.group(1)))
         if value:
             fields["landmark"] = value
         rest = rest[: match.start()] + " , " + rest[match.end() :]
@@ -131,7 +190,9 @@ def _line1(rest: str) -> str:
         if kept and not re.search(r"\d", piece) and not ADDRESS_WORDS.search(piece):
             break
         kept.append(piece)
-    return _clean(LEAD_IN.sub("", ". ".join(kept)))
+    line = LEAD_IN.sub("", _without_requests(". ".join(kept)))
+    line = _UNIT_IS.sub(lambda m: f"{m[1]} ", _HOUSE_IS.sub("", line))
+    return _clean(_IS_AFTER.sub(r"\1", _without_lead_in(line)))
 
 
 def _clean(value: str) -> str:

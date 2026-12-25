@@ -10,7 +10,7 @@ from app.core.database import run_db
 from app.core.errors import AppError
 from app.models import Conversation, Customer, Message, NdrCase
 from app.services import desk, metrics, voice
-from app.services.conversations import handle_customer_message
+from app.services.conversations import answer_waiting, handle_customer_message
 from app.services.ingestion import store_events
 from app.services.outreach import run_outreach_batch, run_reminder_batch
 from tests.support.fake_tms import FakeTms, make_ndr
@@ -124,3 +124,53 @@ async def test_fallback_is_counted_when_the_model_does_not_answer(start) -> None
     await chat.say("hmm let me see")
     data = await metrics.load("pilot")
     assert (data["ai"]["fallback_to_rules"], data["ai"]["fallback_pct"]) == (1, 100.0)
+
+
+@pytest.mark.parametrize("stop", ["STOP", "मैसेज भेजना बंद करो", "message mat bhejo"])
+async def test_stop_works_while_an_operator_has_the_chat(start, stop) -> None:  # noqa: F811
+    chat = await start()
+    await run_db(lambda s: desk.take_over(s, chat.id, "Fatima"))
+    assert await chat.say(stop)  # the customer is told
+    assert chat.shipment["opted_out"]
+    assert (await chat.row())[0].state == "opted_out"
+    with pytest.raises(AppError):
+        await run_db(lambda s: desk.send_manual(s, chat.id, "Fatima", "hello?"))
+
+
+async def hand_back(chat) -> str:
+    await run_db(lambda s: desk.release(s, chat.id, "Fatima"))
+    return "\n".join(await answer_waiting(chat.id, chat.client, NO_LLM))
+
+
+async def test_a_question_from_the_takeover_is_answered_after_the_hand_back(start) -> None:  # noqa: F811
+    chat = await start()
+    await run_db(lambda s: desk.take_over(s, chat.id, "Fatima"))
+    await run_db(lambda s: desk.send_manual(s, chat.id, "Fatima", "Which day suits you?"))
+    assert await chat.say("tomorrow") == ""
+    assert await chat.say("evening please") == ""
+    reply = await hand_back(chat)
+    assert "Just to confirm" in reply and "evening" in reply
+    assert not chat.fake.events("DLVT000000")
+    assert await answer_waiting(chat.id, chat.client, NO_LLM) == []  # only once
+    await chat.say("yes")
+    assert chat.shipment["status"] == "REATTEMPT_SCHEDULED"
+
+
+async def test_nothing_is_said_after_a_hand_back_without_an_open_question(start) -> None:  # noqa: F811
+    chat = await start()
+    await run_db(lambda s: desk.take_over(s, chat.id, "Fatima"))
+    await chat.say("ok thanks")
+    assert await hand_back(chat) == ""  # that was meant for the operator
+    await run_db(lambda s: desk.take_over(s, chat.id, "Fatima"))
+    await chat.say("tomorrow evening")
+    await run_db(lambda s: desk.send_manual(s, chat.id, "Fatima", "I will arrange it."))
+    assert await hand_back(chat) == ""  # the operator has already answered
+
+
+async def test_a_yes_from_the_takeover_never_confirms_a_booking(start) -> None:  # noqa: F811
+    chat = await start()
+    await chat.say("tomorrow evening")
+    await run_db(lambda s: desk.take_over(s, chat.id, "Fatima"))
+    await chat.say("yes")
+    assert await hand_back(chat) == ""
+    assert not chat.fake.events("DLVT000000")

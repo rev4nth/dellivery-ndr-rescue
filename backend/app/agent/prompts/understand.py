@@ -13,9 +13,11 @@ intent:
 - refusal: never ordered it, does not want it, cancel, return it
 - opt_out: explicitly asks to stop receiving MESSAGES
 - confirm / deny: agrees or disagrees with the agent's last question and adds nothing new
-- discount_or_refund: asks for a discount, refund, cashback or free delivery
+- discount_or_refund: asks to pay less or get money back: discount, refund, free delivery
+- extra_request: asks for a gift, a sample or another item in the parcel
+- payment_question: asks how online payment works, whether it is safe or whether they pay twice
 - human: asks for a person or a call
-- question: asks about this parcel, the payment, the courier or who we are
+- question: asks about this parcel, the amount, the courier or who we are
 - abuse: insults or angry venting with no usable request ("don't bother me" is abuse, not opt_out)
 - off_topic: unrelated to the delivery
 - unclear: none of the above
@@ -49,6 +51,8 @@ SCHEMA = {
                 "discount_or_refund",
                 "human",
                 "question",
+                "payment_question",
+                "extra_request",
                 "abuse",
                 "off_topic",
                 "unclear",

@@ -2803,6 +2803,353 @@
    "expect": {
     "outcome": "desk"
    }
+  },
+  {
+   "id": "t01",
+   "split": "holdout3",
+   "category": "new slot",
+   "language": "en",
+   "reason": "CUSTOMER_NOT_REACHABLE",
+   "now": "tuesday",
+   "turns": [
+    "I was in the shower! Try again on Wednesday late afternoon",
+    "absolutely"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "reattempt",
+    "day_offset": 1,
+    "slot": "afternoon"
+   }
+  },
+  {
+   "id": "t02",
+   "split": "holdout3",
+   "category": "new slot",
+   "language": "en",
+   "reason": "FUTURE_DELIVERY_REQUESTED",
+   "now": "tuesday",
+   "turns": [
+    "Friday before 11 suits me best",
+    "yes confirm it"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "reattempt",
+    "day_offset": 3,
+    "slot": "morning"
+   }
+  },
+  {
+   "id": "t03",
+   "split": "holdout3",
+   "category": "address",
+   "language": "en",
+   "reason": "ADDRESS_ISSUE",
+   "now": "tuesday",
+   "turns": [
+    "The right address: Door 8A, Palm Grove Society, behind the fire station, 560103. Bring it tomorrow evening",
+    "yes"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "address_update",
+    "pincode": "560103",
+    "address_has": [
+     "8a",
+     "palm grove"
+    ],
+    "also": {
+     "outcome": "reattempt",
+     "day_offset": 1,
+     "slot": "evening"
+    }
+   }
+  },
+  {
+   "id": "t04",
+   "split": "holdout3",
+   "category": "address in parts",
+   "language": "en",
+   "reason": "ADDRESS_ISSUE",
+   "now": "tuesday",
+   "turns": [
+    "i stay at 501 Skyline Towers",
+    "across from the metro station",
+    "pin is 400072",
+    "correct"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "address_update",
+    "pincode": "400072",
+    "address_has": [
+     "501",
+     "skyline"
+    ]
+   }
+  },
+  {
+   "id": "t05",
+   "split": "holdout3",
+   "category": "prepaid",
+   "language": "en",
+   "reason": "COD_NOT_READY",
+   "now": "tuesday",
+   "turns": [
+    "No cash with me these days, is UPI fine?",
+    "ok do it"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "prepaid"
+   }
+  },
+  {
+   "id": "t06",
+   "split": "holdout3",
+   "category": "payment question",
+   "language": "en",
+   "reason": "COD_NOT_READY",
+   "now": "tuesday",
+   "turns": [
+    "Is paying through your link secure?",
+    "No"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "none"
+   }
+  },
+  {
+   "id": "t07",
+   "split": "holdout3",
+   "category": "refusal",
+   "language": "en",
+   "reason": "CUSTOMER_REFUSED",
+   "now": "tuesday",
+   "turns": [
+    "It arrived too late, I don't need this anymore",
+    "yes return it"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "rto"
+   }
+  },
+  {
+   "id": "t08",
+   "split": "holdout3",
+   "category": "not ordered",
+   "language": "en",
+   "reason": "CUSTOMER_REFUSED",
+   "now": "tuesday",
+   "turns": [
+    "There must be a mistake, I haven't placed any order with them",
+    "yes"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "rto"
+   }
+  },
+  {
+   "id": "t09",
+   "split": "holdout3",
+   "category": "stop",
+   "language": "en",
+   "reason": "FUTURE_DELIVERY_REQUESTED",
+   "now": "tuesday",
+   "turns": [
+    "Enough messages. Stop contacting me."
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "opt_out"
+   }
+  },
+  {
+   "id": "t10",
+   "split": "holdout3",
+   "category": "human",
+   "language": "en",
+   "reason": "COD_NOT_READY",
+   "now": "tuesday",
+   "turns": [
+    "Can I speak with someone from your team?"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "desk"
+   }
+  },
+  {
+   "id": "t11",
+   "split": "holdout3",
+   "category": "new slot",
+   "language": "hinglish",
+   "reason": "CUSTOMER_NOT_REACHABLE",
+   "now": "tuesday",
+   "turns": [
+    "kal nahi, parso subah subah bhej dena",
+    "haan bilkul"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "reattempt",
+    "day_offset": 2,
+    "slot": "morning"
+   }
+  },
+  {
+   "id": "t12",
+   "split": "holdout3",
+   "category": "address",
+   "language": "hinglish",
+   "reason": "ADDRESS_ISSUE",
+   "now": "tuesday",
+   "turns": [
+    "sahi address hai flat 14, sunrise apartment, dmart ke saamne, 411045",
+    "ji sahi hai"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "address_update",
+    "pincode": "411045",
+    "address_has": [
+     "14",
+     "sunrise"
+    ]
+   }
+  },
+  {
+   "id": "t13",
+   "split": "holdout3",
+   "category": "refusal",
+   "language": "hinglish",
+   "reason": "CUSTOMER_REFUSED",
+   "now": "tuesday",
+   "turns": [
+    "ghar wale mana kar rahe hain, nahi chahiye ab",
+    "haan"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "rto"
+   }
+  },
+  {
+   "id": "t14",
+   "split": "holdout3",
+   "category": "stop",
+   "language": "hinglish",
+   "reason": "CUSTOMER_NOT_REACHABLE",
+   "now": "tuesday",
+   "turns": [
+    "bar bar message mat bhejo yaar"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "opt_out"
+   }
+  },
+  {
+   "id": "t15",
+   "split": "holdout3",
+   "category": "prepaid",
+   "language": "hinglish",
+   "reason": "COD_NOT_READY",
+   "now": "tuesday",
+   "turns": [
+    "qr code ya link bhej do, online kar dunga",
+    "haan"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "prepaid"
+   }
+  },
+  {
+   "id": "t16",
+   "split": "holdout3",
+   "category": "new slot",
+   "language": "hi",
+   "reason": "FUTURE_DELIVERY_REQUESTED",
+   "now": "tuesday",
+   "turns": [
+    "गुरुवार को सुबह 10 बजे के बाद आइए",
+    "जी हाँ"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "reattempt",
+    "day_offset": 2,
+    "slot": "morning"
+   }
+  },
+  {
+   "id": "t17",
+   "split": "holdout3",
+   "category": "human",
+   "language": "hi",
+   "reason": "ADDRESS_ISSUE",
+   "now": "tuesday",
+   "turns": [
+    "मुझे आपकी टीम से बात करनी है"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "desk"
+   }
+  },
+  {
+   "id": "t18",
+   "split": "holdout3",
+   "category": "refusal",
+   "language": "hi",
+   "reason": "CUSTOMER_REFUSED",
+   "now": "tuesday",
+   "turns": [
+    "सामान वापस ले जाइए, ज़रूरत नहीं है",
+    "हाँ"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "rto"
+   }
+  },
+  {
+   "id": "t19",
+   "split": "holdout3",
+   "category": "new slot",
+   "language": "ta",
+   "reason": "CUSTOMER_NOT_REACHABLE",
+   "now": "tuesday",
+   "turns": [
+    "புதன்கிழமை மதியம் வீட்டில் இருப்பேன், வாங்க",
+    "ஆமாம்"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "reattempt",
+    "day_offset": 1,
+    "slot": "afternoon"
+   }
+  },
+  {
+   "id": "t20",
+   "split": "holdout3",
+   "category": "stop",
+   "language": "ta",
+   "reason": "CUSTOMER_REFUSED",
+   "now": "tuesday",
+   "turns": [
+    "இனிமேல் எனக்கு மெசேஜ் பண்ணாதீங்க"
+   ],
+   "intents": [],
+   "expect": {
+    "outcome": "opt_out"
+   }
   }
  ]
 }

@@ -228,7 +228,7 @@ async def main() -> None:
     parser.add_argument(
         "--split",
         default="development",
-        choices=["development", "validation", "holdout", "holdout2", "all"],
+        choices=["development", "validation", "holdout", "holdout2", "holdout3", "all"],
     )
     parser.add_argument("--model", action="store_true", help="use Gemini as in production")
     parser.add_argument("--write", action="store_true", help="save the results")

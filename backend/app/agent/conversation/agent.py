@@ -72,7 +72,26 @@ class Agent:
             return self._ask_rto(intent.refusal_reason)
         if name in {I.RESCHEDULE, I.ADDRESS_UPDATE, I.PREPAID}:
             return await self._collect(intent)
+        if name is I.PAYMENT_QUESTION:
+            return self._explain_payment()
+        if name is I.EXTRA_REQUEST:
+            nudge, state = self._current_question()
+            if "reattempt" in memory.done and not memory.pending:
+                nudge = self._say("still_booked")
+            return Outcome([f"{self._say('no_extras')} {nudge}"], state)
         return self._small_talk(intent)
+
+    def _explain_payment(self) -> Outcome:
+        """Say how it works and ask for a yes. Nothing changes before that."""
+        memory, facts = self.memory, self.facts
+        if "prepaid" in memory.done and facts.payment_link:
+            text = self._say("done_prepaid", amount=facts.amount, link=facts.payment_link)
+            return Outcome([text], State.RESOLVED)
+        if blocked := self._not_allowed(["prepaid"]):
+            return blocked
+        memory.topic, memory.awaiting = "prepaid", ""
+        memory.pending = [{"type": "prepaid", "payload": {"mode": "prepaid"}}]
+        return Outcome([self._say("how_payment", amount=facts.amount)], State.AWAITING_CONFIRMATION)
 
     def _repeats_pending(self, intent: CustomerIntent) -> bool:
         """ "Yes, send it back" answers our question. So does insisting on a refusal (kickoff:

@@ -163,6 +163,12 @@ def _day_hits(text: str, today: date, numeric: bool) -> list[tuple[int, int, dat
     return sorted(hits)
 
 
+def day_spans(text: str) -> list[tuple[int, int]]:
+    """Where a day is named in words, such as "kal" or "monday". Bare numbers do not count."""
+    patterns = [pattern for pattern, _ in OFFSETS] + WEEKDAYS
+    return sorted(match.span() for pattern in patterns for match in pattern.finditer(text))
+
+
 def _near(day: int, month: int, today: date) -> date | None:
     for year in (today.year, today.year + 1):
         try:

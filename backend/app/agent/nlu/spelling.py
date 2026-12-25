@@ -29,6 +29,7 @@ SHORT = {
 }
 KEY_WORDS = [
     *"tomorrow morning afternoon evening today online cancel return deliver delivery".split(),
+    *"monday tuesday wednesday thursday friday saturday sunday".split(),
     *"address pincode message messages parcel dopahar subah chahiye".split(),
 ]
 _TOKEN = re.compile(r"[A-Za-z0-9]+")

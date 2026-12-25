@@ -307,6 +307,24 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Sorry, main price change nahi kar sakta aur paise se juda koi vaada nahi kar sakta. Aapki delivery book hai. Agar din badalna ho ya kisi insaan se baat karni ho, to bataiye.",
         "ta": "மன்னிக்கவும், விலையை மாற்றவோ பணம் தொடர்பாக உறுதியளிக்கவோ என்னால் முடியாது. உங்கள் டெலிவரி பதிவு அப்படியே உள்ளது. நாளை மாற்ற அல்லது ஒருவரிடம் பேச விரும்பினால் சொல்லுங்கள்.",
     },
+    "how_payment": {
+        "en": "If you choose online payment, I send you a payment link for ₹{amount}, the same amount as now. You pay once through the link, and the courier collects no cash. Shall I switch this order to online payment? Reply Yes or No.",
+        "hi": "अगर आप ऑनलाइन पेमेंट चुनते हैं, तो मैं आपको ₹{amount} का पेमेंट लिंक भेजूँगा, रकम वही रहेगी। आप लिंक से एक ही बार भुगतान करेंगे और कूरियर नकद नहीं लेगा। क्या मैं इस ऑर्डर को ऑनलाइन पेमेंट में बदल दूँ? हाँ या नहीं में जवाब दीजिए।",
+        "hinglish": "Agar aap online payment chunte hain, to main aapko ₹{amount} ka payment link bhejunga, amount wahi rahega. Aap link se ek hi baar pay karenge aur courier cash nahi lega. Kya main is order ko online payment mein badal doon? Haan ya nahi mein jawab dijiye.",
+        "ta": "ஆன்லைன் கட்டணத்தைத் தேர்ந்தெடுத்தால், அதே தொகையான ₹{amount}-க்கு கட்டண இணைப்பை அனுப்புகிறேன். இணைப்பு மூலம் ஒரு முறை மட்டும் செலுத்தினால் போதும், கூரியர் பணம் வாங்க மாட்டார். இந்த ஆர்டரை ஆன்லைன் கட்டணத்துக்கு மாற்றட்டுமா? ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
+    },
+    "no_extras": {
+        "en": "Sorry, I can only help with the delivery, so I can't add anything to this parcel.",
+        "hi": "माफ़ कीजिए, मैं सिर्फ़ डिलीवरी में मदद कर सकता हूँ, इसलिए इस पार्सल में कुछ जोड़ नहीं सकता।",
+        "hinglish": "Sorry, main sirf delivery mein help kar sakta hoon, isliye is parcel mein kuch add nahi kar sakta.",
+        "ta": "மன்னிக்கவும், டெலிவரிக்கு மட்டுமே என்னால் உதவ முடியும், எனவே இந்தப் பார்சலில் எதையும் சேர்க்க முடியாது.",
+    },
+    "still_booked": {
+        "en": "Your delivery stays booked. If you'd like another day, just tell me.",
+        "hi": "आपकी डिलीवरी तय है। अगर दिन बदलना हो, तो बताइए।",
+        "hinglish": "Aapki delivery book hai. Agar din badalna ho, to bataiye.",
+        "ta": "உங்கள் டெலிவரி பதிவு அப்படியே உள்ளது. நாளை மாற்ற விரும்பினால் சொல்லுங்கள்.",
+    },
     "returning": {
         "en": "This delivery is cancelled and the parcel is going back to {brand}. If you'd still like to receive it, tell me and I'll ask our operations team.",
         "hi": "यह डिलीवरी रद्द हो चुकी है और पार्सल {brand} को वापस जा रहा है। अगर आप इसे फिर भी लेना चाहते हैं, तो बताइए, मैं हमारी ऑपरेशन्स टीम से पूछूँगा।",

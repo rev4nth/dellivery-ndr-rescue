@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import timedelta
+from itertools import takewhile
 from typing import Any
 
 from sqlalchemy import or_, select, update
@@ -12,12 +13,12 @@ from sqlalchemy.orm import Session
 from app.agent.conversation.agent import Agent
 from app.agent.conversation.state import Memory, Outcome, ShipmentFacts, State
 from app.agent.conversation.texts import greet, opener, say
-from app.agent.intent import CustomerIntent, IntentName
+from app.agent.intent import CustomerIntent, IntentName, rules
 from app.agent.intent.reader import ReadContext, read_message
 from app.agent.llm import LlmRouter, LLMUsage, get_llm
 from app.agent.llm.router import cost_inr
 from app.agent.nlu.redact import redact
-from app.core.clock import utcnow
+from app.core.clock import now_ist, utcnow
 from app.core.config import get_settings
 from app.core.database import read_db, run_db
 from app.core.errors import AppError
@@ -47,6 +48,18 @@ LEASE = timedelta(seconds=120)
 LEASE_WAIT_SECONDS = 60.0
 HISTORY = 6
 SILENT_STATES = {State.OPTED_OUT}
+# After a hand-back a "thanks" or "ok" was meant for the operator, so the agent leaves it alone.
+WORTH_ANSWERING = {
+    IntentName.RESCHEDULE,
+    IntentName.ADDRESS_UPDATE,
+    IntentName.PREPAID,
+    IntentName.PAYMENT_QUESTION,
+    IntentName.REFUSAL,
+    IntentName.QUESTION,
+    IntentName.DISCOUNT_OR_REFUND,
+    IntentName.HUMAN,
+    IntentName.OPT_OUT,
+}
 
 
 @dataclass
@@ -163,11 +176,53 @@ async def handle_customer_message(
     snapshot = await _with_lease(
         conversation_id, lambda s: _receive(s, conversation_id, text, channel)
     )
+    silent = snapshot.state in SILENT_STATES
+    if silent or (snapshot.human_takeover and not says_stop(text)):
+        await _release(conversation_id)
+        return []
+    return await _take_turn(snapshot, text, client, llm, channel)
+
+
+def says_stop(text: str) -> bool:
+    """STOP works at once, also while a person has the conversation."""
+    return rules.read(text, now_ist().date())[0].name is IntentName.OPT_OUT
+
+
+async def answer_waiting(
+    conversation_id: str, client: TmsClient, llm: LlmRouter | None = None
+) -> list[str]:
+    """After a hand-back: answer what the customer asked while a person had the conversation."""
+    snapshot, text = await _with_lease(conversation_id, lambda s: _unanswered(s, conversation_id))
+    if not text or snapshot.human_takeover or snapshot.state in SILENT_STATES:
+        await _release(conversation_id)
+        return []
+    return await _take_turn(snapshot, text, client, llm, "chat", only=WORTH_ANSWERING)
+
+
+def _unanswered(session: Session, conversation_id: str) -> tuple[Snapshot, str]:
+    """Customer messages after the last reply. Evaluation chats are answered by their caller."""
+    snapshot = _load(session, conversation_id)[2]
+    recent = session.execute(
+        select(Message.sender, Message.body)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.created_at.desc())
+        .limit(10)
+    ).all()
+    waiting = [body for _, body in takewhile(lambda row: row.sender == "customer", recent)]
+    return snapshot, ". ".join(reversed(waiting)) if snapshot.source == "pilot" else ""
+
+
+async def _take_turn(
+    snapshot: Snapshot,
+    text: str,
+    client: TmsClient,
+    llm: LlmRouter | None,
+    channel: str,
+    only: set[IntentName] | None = None,
+) -> list[str]:
+    """Understand, decide, act and persist. The caller holds the lease; this gives it back."""
     finished = False
     try:
-        if snapshot.human_takeover or snapshot.state in SILENT_STATES:
-            return []
-
         context = ReadContext(
             awaiting=snapshot.memory.awaiting or None,
             language=snapshot.language,
@@ -176,6 +231,8 @@ async def handle_customer_message(
             private=snapshot.private,
         )
         intent, usage = await read_message(llm or get_llm(), text, context)
+        if only is not None and intent.name not in only:
+            return []
         wanted = intent.language or snapshot.language
         language = snapshot.facts.rules.reply_language(wanted)
         if language != wanted:
@@ -192,7 +249,7 @@ async def handle_customer_message(
         return replies
     finally:
         if not finished:
-            await _release(conversation_id)
+            await _release(snapshot.conversation_id)
 
 
 def _public_facts(snapshot: Snapshot) -> dict[str, str]:
@@ -359,7 +416,7 @@ def _finish(
     conversation.state = outcome.state
     _apply_outcome(session, case, snapshot, outcome)
 
-    if conversation.human_takeover:
+    if conversation.human_takeover and outcome.state is not State.OPTED_OUT:
         # A person joined while we were thinking. Keep the facts, stay silent.
         add_event(session, case.id, "ai_reply_suppressed", {"reason": "human_takeover"})
         return []

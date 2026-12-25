@@ -87,6 +87,10 @@ def read(text: str, today: date, awaiting: str | None = None) -> tuple[CustomerI
         return result(I.ADDRESS_UPDATE, False, **extra)
     if cancel and not (when.day or when.slot):
         return result(I.REFUSAL, False, **extra)
+    if w.PREPAID.search(text) and w.PAYMENT_ASK.search(text):
+        return result(I.PAYMENT_QUESTION, True)
+    if w.EXTRA.search(text) and not (when.day or when.slot):
+        return result(I.EXTRA_REQUEST, True)
     if w.PREPAID.search(text) and not w.CASH_ONLY.search(text):
         return result(I.PREPAID, False, **extra)
     if w.OFF_TOPIC.search(text) and not when.slot and not w.WANT.search(text):

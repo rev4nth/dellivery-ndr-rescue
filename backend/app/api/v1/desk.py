@@ -6,11 +6,16 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from app.api.deps import refuse_demo
+from app.core.config import get_settings
 from app.core.database import read_db, run_db
+from app.core.logging import get_logger
+from app.integrations.tms.registry import client_for_key
 from app.rules.brand import ACTIONS, LANGUAGES, BrandRules, in_order
 from app.services import brands, desk, metrics, voice
+from app.services.conversations import answer_waiting
 
 router = APIRouter()
+logger = get_logger(__name__)
 
 Source = Annotated[str, Query(pattern="^(pilot|eval)$")]
 Short = Annotated[str | None, Query(max_length=60)]
@@ -93,6 +98,14 @@ async def note(conversation_id: UUID, body: ManualMessage) -> None:
 @router.post("/conversations/{conversation_id}/release", status_code=204)
 async def release(conversation_id: UUID, body: Operator) -> None:
     await run_db(lambda s: desk.release(s, str(conversation_id), body.actor))
+    settings = get_settings()
+    if not settings.tms_configured:
+        return
+    try:
+        client = client_for_key(settings.tms_api_key, settings.tms_api_rpm)
+        await answer_waiting(str(conversation_id), client)
+    except Exception as exc:  # noqa: BLE001 - the hand-back itself has worked
+        logger.error("no answer after hand-back: %s", type(exc).__name__)
 
 
 @router.post("/conversations/{conversation_id}/messages", status_code=204)

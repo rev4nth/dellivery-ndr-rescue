@@ -275,3 +275,37 @@ async def test_other_messages_after_a_return(start) -> None:
     assert "going back to" in await chat.say("where is my parcel now?")
     await chat.say("you people are useless idiots")
     assert (await chat.row())[1].resolution == "rto"  # an insult does not change the outcome
+
+
+async def test_address_and_slot_in_one_message_are_written_cleanly(start) -> None:
+    chat = await start("ADDRESS_ISSUE")
+    asked = await chat.say(
+        "change the address to House 4 Park Street near metro, 560038 and also deliver tomorrow "
+        "morning"
+    )
+    assert "House 4 Park Street, near metro" in asked
+    assert not chat.fake.events(AWB)
+    await chat.say("yes")
+    assert chat.shipment["address"]["line1"] == "House 4 Park Street"
+    assert chat.shipment["next_attempt"]["slot"] == "morning"
+
+
+async def test_a_payment_question_is_explained_before_anything_changes(start) -> None:
+    chat = await start("COD_NOT_READY")
+    reply = await chat.say("how does online payment work and is it safe?")
+    assert "payment link for ₹749" in reply and "pay once" in reply
+    assert chat.shipment["payment_mode"] == "COD"
+    link = await chat.say("yes")
+    assert "https://" in link and chat.shipment["payment_mode"] == "PREPAID_PENDING"
+    assert "https://" in await chat.say("how do I pay online?")  # the link again, no second write
+    assert chat.fake.events(AWB) == ["PAYMENT_LINK_SENT"]
+
+
+async def test_a_gift_request_is_not_answered_as_a_refund(start) -> None:
+    chat = await start()
+    await chat.say("tomorrow evening")
+    await chat.say("yes")
+    reply = await chat.say("can you also send me a gift?")
+    assert "can't add anything" in reply and "stays booked" in reply and "money" not in reply
+    assert "money back" in await chat.say("give me a refund")
+    assert chat.fake.events(AWB) == ["REATTEMPT_SCHEDULED"]

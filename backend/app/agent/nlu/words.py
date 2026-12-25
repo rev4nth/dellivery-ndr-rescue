@@ -66,6 +66,11 @@ COMMERCIAL = words(
 )
 
 HUMAN = words(
+    r"(?:get|give|connect|find) me (?:to )?(?:a |an |your )?(?:somebody|someone|anyone|person|human|agent|manager|support|supervisor)",
+    r"(?:somebody|someone|anyone|person) (?:from|in|at) (?:your |the )?(?:support|team|office|company|customer \w+)|(?:talk|speak) (?:to|with) (?:somebody|anyone|support|your team)",
+    r"kisi se baat (?:kar|kara|karwa)\w*|(?:support|team|office) se baat.*",
+    r"किसी से बात (?:कर|करा|करवा)[^\s]*|(?:सपोर्ट|टीम|ऑफिस) से बात",
+    r"யாரிடமாவது|ஆளிடம்|ஆள் ?கிட்ட|யாராவது ஒருவர|நேரில் பேச|அதிகாரி",
     r"(?:talk|speak|connect)(?: me)? (?:to|with) (?:a |an |the |your )?(?:human|agent|person|someone|manager|executive|representative)",
     r"human agent|human being|(?:real|actual) (?:person|human)|not a (?:ro)?bot|customer care|agent|manager se baat.*|(?:kisi )?(?:insaan|insan|aadmi|bande|person|human) se baat.*",
     r"एजेंट|मैनेजर|कस्टमर केयर|(?:किसी )?(?:इंसान|व्यक्ति|आदमी) से बात",
@@ -73,6 +78,11 @@ HUMAN = words(
 )
 
 NOT_ORDERED = words(
+    r"(?:nobody|no ?one)(?: \w+){0,4} (?:ordered|placed|bought|made)(?: this| it| any)?",
+    r"(?:never|didn'?t|did not|haven'?t) (?:place|placed|make|made|book|booked)(?: this| that| any| an| the)? ?order",
+    rf"(?:ye|yeh|yah) (?:order |parcel )?mera (?:order )?(?:hi )?{NEG}(?: hai)?|mera (?:order|parcel) (?:hi )?{NEG}(?: hai)?|kisi ne (?:bhi )?(?:ye |yeh )?order {NEG}",
+    r"(?:ये|यह) (?:ऑर्डर |पार्सल )?मेरा (?:ऑर्डर )?नहीं|मेरा (?:ऑर्डर|पार्सल) नहीं|किसी ने (?:भी )?ऑर्डर नहीं",
+    r"(?:என்|என்னுடைய|எங்கள்) (?:ஆர்டர்|பார்சல்) இல்லை|என்னுடையது இல்லை|யாரும் (?:இதை )?ஆர்டர்",
     r"(?:never|didn'?t|did not|havent|haven'?t|not) order(?:ed)?(?: this| it| anything)?",
     r"not my order|wrong person|order(?:ed)? (?:it |this )?by mistake",
     r"galti se (?:ye |yeh )?order|गलती से ऑर्डर",
@@ -81,6 +91,8 @@ NOT_ORDERED = words(
     r"ஆர்டர் (?:செய்ய|பண்ண|போட)[^\s]* ?இல்லை|ஆர்டர் செய்யவில்லை|ஆர்டர் பண்ணல|ஆர்டர் செய்யல",
 )
 CANCEL = words(
+    r"(?:have |of )?no use (?:for|to me)|chang(?:ed|ing) my mind(?!.*\b(?:want|take it|deliver|send it|bring)\b)",
+    r"mann? badal gaya|kaam ka nahi|mana kar diya|मन बदल|काम का नहीं|मना कर दिया|மனசு மாறி|மனம் மாறி",
     r"cancel(?:led)?|return (?:it|this|the \w+|to sender)|send (?:it )?back|take (?:it )?back|refuse",
     r"(?:don'?t|dont|do not) (?:want|need)(?: it| this)?|no longer (?:want|need)|not (?:needed|required)|no need(?: of| for)? (?:it|this)|not interested|(?:already|have) bought|bought (?:it|one|the same\b.*) (?:elsewhere|somewhere else)|take (?:it|this) away|get rid of it|no idea what this",
     rf"return kar\w*|(?:zaroorat|zarurat|jarurat|jaroorat|jarurat) {NEG}|{NEG} mangta|wapas (?:le|kar|bhej)\w*|{NEG} chahiye|{NEG} lena|{NEG} lunga|{NEG} lungi|rehne do|rahne do",
@@ -93,11 +105,26 @@ KEEP = words(
 )
 
 PREPAID = words(
+    r"digital(?:ly)?|bhim|qr(?: code)?|(?:send|share|give)(?: me)? (?:the |a |your )?link|link (?:de|share|do)\b\w*",
+    r"जी ?पे|भीम|क्यूआर|लिंक (?:भेज|दे)[^\s]*|ஜி ?பே|கூகுள் ?பே|போன் ?பே|லிங்க்[^\s]* அனுப்ப",
     r"online|upi|pre ?-?paid|g ?pay|google pay|phone ?pe|paytm|net ?banking|(?:debit|credit) card",
     r"payment link|pay (?:now|by card|by link|through link)|pay link|link (?:bhej|send)\w*",
     r"(?:फ़ोन|फोन|मोबाइल) से (?:पेमेंट|भुगतान|पैसे)|pay(?:ment)? (?:from|by|with|through) (?:my )?(?:phone|mobile)",
     r"फ़ोन पे|फोन पे|गूगल पे|पेटीएम|ऑनलाइन|ऑनलाईन|यूपीआई|पेमेंट लिंक|डिजिटल",
     r"ஆன்லைன|யுபிஐ|பேமெண்ட் லிங்க்|பேமென்ட் லிங்க்",
+)
+# Asking about online payment, not asking for it.
+PAYMENT_ASK = words(
+    r"how (?:does|do|to|will|can|would|is)|safe|secure|(?:charged|pay|paid) (?:twice|double)|double charge",
+    r"kaise|safe hai|do baar",
+    r"कैसे|सुरक्षित|दो बार",
+    r"எப்படி|பாதுகாப்ப|இரண்டு முறை",
+)
+EXTRA = words(
+    r"(?:send|add|give|include|put)(?: me| us| in)?(?: also)? (?:a |an |one |some |any |another )?(?:free |extra |small |more )*(?:gifts?|freebies?|samples?|items?|pieces?)",
+    r"(?:gift|freebie|sample) (?:bhi )?(?:bhej|de|do|dena|dijiye|chahiye)\w*",
+    r"(?:गिफ्ट|तोहफ़ा|तोहफा|सैंपल)(?: भी)? (?:भेज|दे|चाहिए)[^\s]*",
+    r"(?:பரிசு|கிஃப்ட்)[^\s]* (?:அனுப்பு|கொடு|வேண்டும்)",
 )
 CASH_ONLY = words(
     rf"online {NEG}|(?:not|don'?t|cant|can'?t|cannot) (?:want to )?(?:pay )?online|cash (?:hi )?(?:dunga|dungi|de dunga|ready hai|on delivery)",
@@ -150,6 +177,7 @@ YES_CORE |= set(
 )
 YES_TOKENS |= YES_CORE | set(
     """of course for me works book it kr krdo karde kardijiye karna dena de ho
+    yahi yehi wahi यही वही one
     sir madam ma'am maam bhai bhaiya bro boss anna akka da pa ok
     भाई भैया सर मैडम दें दीजिये करें बुक
     pannunga pannidunga podunga பண்ணுங்க பண்ணுங்கள் செய்யுங்க பண்ணிடுங்க அண்ணா சார்""".split()

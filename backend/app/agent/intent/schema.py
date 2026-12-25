@@ -16,6 +16,8 @@ class IntentName(StrEnum):
     DISCOUNT_OR_REFUND = "discount_or_refund"
     HUMAN = "human"
     QUESTION = "question"
+    PAYMENT_QUESTION = "payment_question"
+    EXTRA_REQUEST = "extra_request"
     ABUSE = "abuse"
     OFF_TOPIC = "off_topic"
     UNCLEAR = "unclear"
