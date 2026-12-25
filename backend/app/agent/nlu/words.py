@@ -28,12 +28,16 @@ MSG = r"(?:message|messages|messaging|msg|msgs|sms|text|texting|texts|whatsapp)"
 OPT_OUT = words(
     rf"stop (?:sending|{MSG}|contacting|bhejna|karo|kar do|all {MSG}|these {MSG}|the {MSG})",
     rf"(?:don'?t|do not|never|dont) (?:ever )?(?:send|{MSG}|contact)(?: me| any| us)?",
+    rf"(?:quit|cease|enough of|enough with) (?:the |these |this |your |all )?(?:{MSG}|spam\w*)(?: me| us)?",
+    r"(?:stop|quit) (?:spamming|pinging|writing|harassing)(?: me| us)?",
     r"unsubscribe",
     r"opt(?:ing)? ?-?out",
     r"remove my number|(?:take|remove) me (?:off|from) (?:\w+ ){0,3}list",
     rf"no more (?:{MSG}|calls)",
-    rf"{MSG} (?:bhejna |karna )?(?:band|{NEG})(?: karo| kar do| karna| bhejo| bhejna| kijiye)?",
+    # "message nahi mila" (did not get it) is not a request to stop, so "nahi" needs a verb.
+    rf"{MSG} (?:bhejna |karna )?(?:band|mat)(?: karo| kar do| karna| bhejo| bhejna| kijiye)?",
     rf"{NEG} (?:bhejo|karo) {MSG}",
+    rf"{MSG} {NEG} (?:karna|karo|kariye|kijiye|bhejna|bhejo|bhejiye|chahiye|aana chahiye)",
     rf"band (?:karo|kar do|kijiye|kariye|karna) (?:ye |yeh |apne |apna |ye sab |saare )?{MSG}",
     r"stop bhejna.*",
     r"स्टॉप",

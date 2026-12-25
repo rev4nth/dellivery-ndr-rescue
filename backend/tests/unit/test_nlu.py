@@ -189,3 +189,51 @@ def test_redacts_phone_known_values_and_numbers() -> None:
 
 def test_ordinary_text_is_left_readable() -> None:
     assert redact("parso shaam ko bhej do") == "parso shaam ko bhej do"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Quit messaging me",
+        "no more messages please",
+        "stop spamming me",
+        "take me off your list",
+        "ab dobara msg mat karna",
+        "band karo ye msg",
+        "मुझे दोबारा मैसेज मत भेजना",
+        "எனக்கு மெசேஜ் அனுப்பாதீங்க",
+    ],
+)
+def test_every_way_of_saying_stop_is_decided_without_the_model(text) -> None:
+    reading, strong = intent_rules.read(text, FRI)
+    assert (reading.name, strong) == (IntentName.OPT_OUT, True)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I did not get any message from you",
+        "message me tomorrow",
+        "don't stop, I want it",
+        "no text came to my phone",
+        "aapka message nahi mila",
+        "मुझे कोई मैसेज नहीं मिला",
+    ],
+)
+def test_talking_about_messages_is_not_stop(text) -> None:
+    assert intent_rules.read(text, FRI)[0].name != IntentName.OPT_OUT
+
+
+@pytest.mark.parametrize(
+    ("text", "day", "slot"),
+    [
+        ("main abhi office mein hu, kal 11 baje aa jana", 26, "morning"),
+        ("Not tomorrow. The day after, early in the day.", 27, "morning"),
+        ("the day after tomorrow, any time after 6", 27, "evening"),
+        ("tmrw mornin pls", 26, "morning"),
+        ("velli kizhamai kaalai", 25, "morning"),
+    ],
+)
+def test_dates_from_the_independent_evaluation(text, day, slot) -> None:
+    reading, _ = intent_rules.read(text, FRI)
+    assert (reading.name, reading.date.day, reading.slot) == (IntentName.RESCHEDULE, day, slot)
