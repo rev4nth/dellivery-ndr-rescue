@@ -373,6 +373,48 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Namaste, main Dellivery se aapke {brand} order ke baare mein call kar raha hoon.",
         "ta": "வணக்கம், உங்கள் {brand} ஆர்டர் குறித்து Dellivery-இலிருந்து அழைக்கிறேன்.",
     },
+    "call_anything_else": {
+        "en": "Is there anything else I can help you with?",
+        "hi": "क्या मैं आपकी और कोई मदद कर सकता हूँ?",
+        "hinglish": "Kya main aapki aur koi help kar sakta hoon?",
+        "ta": "வேறு ஏதாவது உதவி வேண்டுமா?",
+    },
+    "call_go_ahead": {
+        "en": "Sure, what can I do for you?",
+        "hi": "जी, बताइए, मैं क्या कर सकता हूँ?",
+        "hinglish": "Ji, bataiye, main kya kar sakta hoon?",
+        "ta": "சரி, சொல்லுங்கள், நான் என்ன செய்யட்டும்?",
+    },
+    "call_goodbye": {
+        "en": "Thank you for your time. Goodbye!",
+        "hi": "आपके समय के लिए धन्यवाद। नमस्ते!",
+        "hinglish": "Aapke time ke liye dhanyavaad. Namaste!",
+        "ta": "உங்கள் நேரத்திற்கு நன்றி. வணக்கம்!",
+    },
+    "call_goodbye_open": {
+        "en": "No problem. Nothing has been changed. You can answer in this chat any time. Goodbye!",
+        "hi": "कोई बात नहीं। कुछ भी बदला नहीं गया है। आप इसी चैट में कभी भी जवाब दे सकते हैं। नमस्ते!",
+        "hinglish": "Koi baat nahi. Kuch bhi change nahi hua hai. Aap isi chat mein kabhi bhi jawab de sakte hain. Namaste!",
+        "ta": "பரவாயில்லை. எதுவும் மாற்றப்படவில்லை. இந்த சாட்டில் எப்போது வேண்டுமானாலும் பதிலளிக்கலாம். வணக்கம்!",
+    },
+    "call_still_there": {
+        "en": "Hello, are you still there?",
+        "hi": "हेलो, क्या आप सुन रहे हैं?",
+        "hinglish": "Hello, kya aap sun rahe hain?",
+        "ta": "ஹலோ, நீங்கள் இருக்கிறீர்களா?",
+    },
+    "call_no_answer": {
+        "en": "I can't hear you, so I'll end the call now. You can answer in this chat any time. Goodbye!",
+        "hi": "मुझे आपकी आवाज़ नहीं आ रही, इसलिए मैं कॉल समाप्त कर रहा हूँ। आप इसी चैट में कभी भी जवाब दे सकते हैं। नमस्ते!",
+        "hinglish": "Mujhe aapki awaaz nahi aa rahi, isliye main call end kar raha hoon. Aap isi chat mein kabhi bhi jawab de sakte hain. Namaste!",
+        "ta": "உங்கள் குரல் கேட்கவில்லை, எனவே அழைப்பை முடிக்கிறேன். இந்த சாட்டில் எப்போது வேண்டுமானாலும் பதிலளிக்கலாம். வணக்கம்!",
+    },
+    "call_person": {
+        "en": "A person from Dellivery will answer you in this chat. Goodbye!",
+        "hi": "Dellivery की टीम से कोई आपको इसी चैट में जवाब देगा। नमस्ते!",
+        "hinglish": "Dellivery ki team se koi aapko isi chat mein jawab dega. Namaste!",
+        "ta": "Dellivery குழுவில் ஒருவர் இந்த சாட்டில் உங்களுக்குப் பதிலளிப்பார். வணக்கம்!",
+    },
     "call_check_screen": {
         "en": "Please check the details on your screen. Are they correct?",
         "hi": "कृपया स्क्रीन पर दी गई जानकारी देखिए। क्या यह सही है?",

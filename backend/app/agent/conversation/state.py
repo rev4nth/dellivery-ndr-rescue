@@ -32,6 +32,7 @@ class Memory:
     done: list[str] = field(default_factory=list)
     refusal_reason: str = "not_wanted"
     misses: int = 0
+    closing: bool = False  # on a call: we just asked "is there anything else?"
 
     @classmethod
     def load(cls, raw: dict[str, Any] | None) -> "Memory":

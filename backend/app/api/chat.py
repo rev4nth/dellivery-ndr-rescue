@@ -11,6 +11,7 @@ from app.agent.conversation.state import State
 from app.core.config import get_settings
 from app.core.database import read_db, run_db
 from app.core.errors import AppError
+from app.integrations.tms import TmsClient
 from app.integrations.tms.registry import client_for_key
 from app.models import Conversation, NdrCase, Shipment
 from app.services import desk, voice
@@ -53,7 +54,7 @@ def _view(session, conversation_id: str) -> dict[str, Any]:
         "with_person": conversation.human_takeover,
         "read_only": source != "pilot",
         "messages": desk.messages(session, conversation_id),
-        "call": voice.view(session, conversation_id),
+        "call": voice.view(session, conversation),
         "must_type": voice.must_type(session, conversation_id),
     }
 
@@ -82,18 +83,27 @@ async def send(conversation_id: UUID, body: CustomerText) -> dict[str, Any]:
     if not settings.tms_configured:
         raise AppError("TMS_NOT_CONFIGURED", "The TMS is not configured", 503)
     client = client_for_key(settings.tms_api_key, settings.tms_api_rpm)
-    channel = "voice" if body.voice else "chat"
-    replies = await handle_customer_message(
-        str(conversation_id), body.text, client, channel=channel
-    )
+    cid = str(conversation_id)
+    if body.voice:
+        return await _voice_turn(cid, body.text, client)
+    await handle_customer_message(cid, body.text, client)
+    return await read_db(lambda s: _view(s, cid))
 
-    def reply(session) -> dict[str, Any]:
-        result = _view(session, str(conversation_id))
-        if body.voice:
-            result["speak"] = voice.spoken(session, str(conversation_id), replies)
-        return result
 
-    return await read_db(reply)
+async def _voice_turn(cid: str, text: str, client: TmsClient) -> dict[str, Any]:
+    def wrap_up(session) -> dict[str, Any] | None:
+        said = voice.wrap_up(session, cid, text)
+        return said and {**_view(session, cid), **said}
+
+    if ended := await run_db(wrap_up):
+        return ended
+    replies = await handle_customer_message(cid, text, client, channel="voice")
+
+    def after(session) -> dict[str, Any]:
+        said = voice.after_turn(session, cid, replies)
+        return {**_view(session, cid), **said}
+
+    return await run_db(after)
 
 
 @router.post("/{conversation_id}/call/answer")

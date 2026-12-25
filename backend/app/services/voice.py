@@ -15,14 +15,20 @@ from sqlalchemy.orm import Session
 from app.agent.conversation.agent import Agent
 from app.agent.conversation.state import Memory, State
 from app.agent.conversation.texts import say
-from app.core.clock import aware, utcnow
+from app.agent.intent import IntentName, rules
+from app.agent.nlu import words as w
+from app.core.clock import aware, now_ist, utcnow
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models import Conversation, Customer, NdrCase, Shipment, VoiceCall
 from app.services import conversations as engine
 
+I = IntentName  # noqa: E741
 ADDRESS_FIELDS = {"line1", "landmark", "pincode"}
 NO_CALL_STATES = {State.OPTED_OUT, State.RTO_CONFIRMED}
+# Nothing is left for the agent to do: the customer opted out, or a person takes it from here.
+ENDING_STATES = {State.OPTED_OUT, State.ESCALATED, State.CLOSED}
+VOICE = {"channel": "voice"}
 MAX_CALL = timedelta(minutes=15)
 
 
@@ -92,9 +98,85 @@ def _is_stale(call: VoiceCall) -> bool:
     return call.answered_at is None or aware(call.answered_at) + MAX_CALL <= utcnow()
 
 
-def view(session: Session, conversation_id: str) -> dict[str, Any] | None:
-    call = active(session, conversation_id)
-    return call and {"id": call.id, "status": call.status}
+def view(session: Session, conversation: Conversation) -> dict[str, Any] | None:
+    call = active(session, conversation.id)
+    if call is None:
+        return None
+    language, memory = conversation.language, Memory.load(conversation.context)
+    return {
+        "id": call.id,
+        "status": call.status,
+        # What the browser says when the customer goes quiet, before it hangs up.
+        "still_there": "" if memory.closing else say("call_still_there", language),
+        "goodbye": say("call_goodbye" if memory.closing else "call_no_answer", language),
+    }
+
+
+def _settled(memory: Memory) -> bool:
+    """Something was done and no question is open."""
+    return bool(memory.done) and not memory.pending and not memory.awaiting
+
+
+def wrap_up(session: Session, conversation_id: str, text: str) -> dict[str, Any] | None:
+    """Handle the end of a call: "no, that's all", "bye", "call me later".
+
+    Returns None when the message is about the delivery, which is the engine's work.
+    """
+    call = active(session, conversation_id, lock=True)
+    if call is None or call.status != "answered":
+        return None
+    conversation, case, snapshot = engine._load(session, conversation_id)
+    if snapshot.human_takeover or engine.says_stop(text):
+        return None
+    reading, _ = rules.read(text, now_ist().date())
+    if reading.date or reading.slot:
+        return None  # "I'm busy, come tomorrow evening" is a request
+    memory, settled = snapshot.memory, _settled(snapshot.memory)
+    language = snapshot.facts.rules.reply_language(reading.language or conversation.language)
+    vague = reading.name in {I.CONFIRM, I.DENY, I.UNCLEAR, I.OFF_TOPIC}
+    short = len(text.split()) <= 7
+    done = settled and vague and short and (reading.name is I.DENY or w.NOTHING_ELSE.search(text))
+    if done or (vague and w.END_CALL.search(text)):
+        reply = say("call_goodbye" if memory.done else "call_goodbye_open", language)
+        end = True
+    elif settled and memory.closing and reading.name is I.CONFIRM:
+        reply, end = say("call_go_ahead", language), False
+        memory.closing = False
+        conversation.context = memory.dump()
+    else:
+        return None
+    engine.add_message(session, conversation, "customer", text, VOICE)
+    engine.add_event(session, case.id, "customer_replied", VOICE)
+    engine.add_message(session, conversation, "agent", reply, VOICE)
+    conversation.language = language
+    if end:
+        _end(session, call, case.id, "completed", "the agent said goodbye")
+    session.flush()
+    return {"speak": reply, "end_call": end}
+
+
+def after_turn(session: Session, conversation_id: str, replies: list[str]) -> dict[str, Any]:
+    """What to say after a turn, and whether the call is over, as on a real phone."""
+    speak = spoken(session, conversation_id, replies)
+    call = active(session, conversation_id, lock=True)
+    if call is None or call.status != "answered":
+        return {"speak": speak, "end_call": False}
+    conversation = session.get_one(Conversation, conversation_id)
+    language, memory = conversation.language, Memory.load(conversation.context)
+    if conversation.human_takeover and conversation.state != State.OPTED_OUT:
+        _end(session, call, conversation.case_id, "completed", "a person took over")
+        return {"speak": say("call_person", language), "end_call": True}
+    if conversation.state in ENDING_STATES:
+        _end(session, call, conversation.case_id, "completed", "the agent said goodbye")
+        return {"speak": speak, "end_call": True}
+    memory.closing = _settled(memory)
+    conversation.context = memory.dump()
+    if memory.closing:
+        question = say("call_anything_else", language)
+        engine.add_message(session, conversation, "agent", question, VOICE)
+        speak = f"{speak} {question}".strip()
+    session.flush()
+    return {"speak": speak, "end_call": False}
 
 
 def answer(session: Session, conversation_id: str, language: str | None = None) -> str:
@@ -130,9 +212,9 @@ def hang_up(session: Session, conversation_id: str) -> None:
     _end(session, call, case_id, "declined" if call.status == "ringing" else "completed")
 
 
-def _end(session: Session, call: VoiceCall, case_id: str, status: str) -> None:
+def _end(session: Session, call: VoiceCall, case_id: str, status: str, note: str = "") -> None:
     call.status, call.ended_at = status, utcnow()
-    engine.add_event(session, case_id, f"call_{status}")
+    engine.add_event(session, case_id, f"call_{status}", {"note": note} if note else None)
 
 
 def close_stale_calls(session: Session) -> None:

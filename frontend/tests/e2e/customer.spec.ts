@@ -151,17 +151,51 @@ const ring = (row: Row) =>
     body: JSON.stringify({ actor: "Fatima" }),
   });
 
-test("simulated call: says it is one, books by voice, ends cleanly", async ({ page }) => {
+const spoken = (page: Page) =>
+  page.evaluate(() => (window as unknown as { said: string[] }).said.join(" | "));
+const panel = (page: Page) => page.getByRole("region", { name: "Simulated voice call" });
+
+test("simulated call: books by voice, asks for more, says goodbye and hangs up", async ({
+  page,
+}) => {
   const row = await fresh("CUSTOMER_NOT_REACHABLE");
-  await fakeSpeech(page, ["monday evening", "yes"]);
+  await fakeSpeech(page, ["monday evening", "yes", "no that's all"]);
   await ring(row);
   await open(page, row);
   await expect(page.getByText("This is not a phone call.")).toBeVisible();
   await page.getByRole("button", { name: "Answer" }).click();
   await expect(page.getByText(/^Coming Mon/)).toBeVisible();
+  await expect(panel(page)).toContainText("Call ended");
+  await expect(panel(page)).toBeHidden();
+  expect(await spoken(page)).toMatch(/anything else.*Goodbye/);
   expect(await written(row)).toEqual([["reattempt", "succeeded"]]);
-  await page.getByRole("button", { name: "End call" }).click();
-  await expect(page.getByRole("region", { name: "Simulated voice call" })).toBeHidden();
+  const types = (await detail(row.id)).timeline.map((event: { type: string }) => event.type);
+  expect(types.at(-1)).toBe("call_completed");
+});
+
+test("simulated call: hangs up when nobody speaks", async ({ page }) => {
+  const row = await fresh("CUSTOMER_NOT_REACHABLE");
+  await fakeSpeech(page, []);
+  await ring(row);
+  await open(page, row);
+  await page.getByRole("button", { name: "Answer" }).click();
+  await expect(panel(page)).toContainText("Call ended");
+  expect(await spoken(page)).toMatch(/still there.*can't hear you.*Goodbye/);
+  expect(await written(row)).toEqual([]);
+  // The chat goes on after the call.
+  await say(page, "monday evening");
+  await expect(page.getByRole("button", { name: "Yes", exact: true })).toBeVisible();
+});
+
+test("simulated call: the customer can hang up at any time", async ({ page }) => {
+  const row = await fresh("CUSTOMER_NOT_REACHABLE");
+  await fakeSpeech(page, ["monday evening", "bye"]);
+  await ring(row);
+  await open(page, row);
+  await page.getByRole("button", { name: "Answer" }).click();
+  await expect(panel(page)).toContainText("Call ended");
+  expect(await spoken(page)).toContain("Nothing has been changed");
+  expect(await written(row)).toEqual([]);
 });
 
 test("a blocked microphone is explained and typing still works", async ({ page }) => {

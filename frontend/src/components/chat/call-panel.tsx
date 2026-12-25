@@ -18,6 +18,7 @@ const PHASES: Record<CallPhase, string> = {
   listening: "Listening. Speak now",
   thinking: "One moment",
   paused: "Waiting for you",
+  ended: "Call ended",
 };
 
 export function CallPanel({
@@ -91,9 +92,11 @@ export function CallPanel({
             <Mic aria-hidden /> Tap to speak
           </Button>
         ) : null}
-        <Button variant="outline" className="h-11 px-5" onClick={onEnd}>
-          <PhoneOff aria-hidden /> {waiting ? "Decline" : "End call"}
-        </Button>
+        {phase === "ended" ? null : (
+          <Button variant="outline" className="h-11 px-5" onClick={onEnd}>
+            <PhoneOff aria-hidden /> {waiting ? "Decline" : "End call"}
+          </Button>
+        )}
       </div>
       {waiting ? (
         <p className="text-sm">

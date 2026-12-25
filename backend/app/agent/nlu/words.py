@@ -30,6 +30,7 @@ OPT_OUT = words(
     rf"(?:don'?t|do not|never|dont) (?:ever )?(?:send|{MSG}|contact)(?: me| any| us)?",
     rf"(?:quit|cease|enough of|enough with) (?:the |these |this |your |all )?(?:{MSG}|spam\w*)(?: me| us)?",
     r"(?:stop|quit) (?:spamming|pinging|writing|harassing)(?: me| us)?",
+    r"stop calling(?: me)?|(?:don'?t|do not|never) call(?: me)? (?:again|anymore|any more)",
     r"unsubscribe",
     r"opt(?:ing)? ?-?out",
     r"remove my number|(?:take|remove) me (?:off|from) (?:\w+ ){0,3}list",
@@ -125,6 +126,22 @@ EXTRA = words(
     r"(?:gift|freebie|sample) (?:bhi )?(?:bhej|de|do|dena|dijiye|chahiye)\w*",
     r"(?:गिफ्ट|तोहफ़ा|तोहफा|सैंपल)(?: भी)? (?:भेज|दे|चाहिए)[^\s]*",
     r"(?:பரிசு|கிஃப்ட்)[^\s]* (?:அனுப்பு|கொடு|வேண்டும்)",
+)
+# On a call: hang up now, whatever was being discussed.
+END_CALL = words(
+    r"(?:good ?)?bye(?: ?bye)?|hang up|(?:end|cut|disconnect|drop) (?:the |this )?call",
+    r"(?:i'?m|i am) (?:busy|driving|in a meeting|at work)|(?:call|talk|speak)(?: to)?(?: me| you)? later|not a good time",
+    r"(?:phone|call) (?:rakh|kaat|band)\w*|(?:abhi )?busy h(?:u|oo)n?|baad (?:mein|me) (?:baat|call|phone)\w*",
+    r"बाय|(?:फ़ोन|फोन|कॉल) (?:रख|काट|बंद)[^\s]*|बाद में (?:बात|कॉल|फोन|फ़ोन)|(?:अभी )?(?:व्यस्त|बिज़ी|बिजी) हूँ",
+    r"பை பை|போனை வை|அழைப்பை (?:துண்டி|முடி)|(?:பிறகு|அப்புறம்) (?:பேச|கூப்பிட|அழை)|பிஸியா",
+)
+# After everything is settled these mean "we are done". Earlier they mean nothing in particular.
+NOTHING_ELSE = words(
+    r"that'?s (?:all|it|everything)|that is (?:all|it)|nothing(?: else| more)?|no more|all good|i'?m good|i'?m done",
+    r"thank(?:s| you)(?: so much| very much| a lot)?|no need",
+    r"bas(?: itna hi| ho gaya)?|(?:aur )?kuch (?:aur )?nahi|shukriya|dhanyavaa?d",
+    r"बस|(?:और )?कुछ (?:और )?नहीं|शुक्रिया|धन्यवाद",
+    r"வேற(?:ு)? (?:எதுவும்|ஒன்றும்|ஒண்ணும்)|எதுவும் (?:இல்லை|வேண்டாம்)|போதும்|நன்றி|podhum|nandri|vera (?:onnum|ethuvum) illa",
 )
 CASH_ONLY = words(
     rf"online {NEG}|(?:not|don'?t|cant|can'?t|cannot) (?:want to )?(?:pay )?online|cash (?:hi )?(?:dunga|dungi|de dunga|ready hai|on delivery)",

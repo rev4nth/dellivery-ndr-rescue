@@ -117,3 +117,129 @@ async def test_no_call_unless_the_brand_wants_it(fake) -> None:  # noqa: F811
     await silent_until_escalation()
     assert await run_db(run_escalation_batch) == 1
     assert await run_db(lambda s: s.scalar(select(VoiceCall))) is None
+
+
+async def turn(chat, text: str) -> tuple[str, bool]:
+    """One spoken turn exactly as the chat API runs it."""
+    said = await run_db(lambda s: voice.wrap_up(s, chat.id, text))
+    if said is None:
+        replies = await handle_customer_message(chat.id, text, chat.client, NO_LLM, channel="voice")
+        said = await run_db(lambda s: voice.after_turn(s, chat.id, replies))
+    return said["speak"], said["end_call"]
+
+
+async def status() -> str:
+    return await run_db(lambda s: s.scalar(select(VoiceCall.status)))
+
+
+@pytest.mark.parametrize(
+    ("language", "ask", "yes", "end", "goodbye"),
+    [
+        ("en", "tomorrow evening", "yes", "no that's all", "Goodbye"),
+        ("en", "tomorrow evening", "yes", "no thank you", "Goodbye"),
+        ("en", "tomorrow evening", "yes", "ok bye", "Goodbye"),
+        ("hi", "कल शाम", "हाँ", "नहीं, बस धन्यवाद", "नमस्ते"),
+        ("hinglish", "kal shaam ko", "haan", "nahi bas shukriya", "Namaste"),
+        ("ta", "நாளை மாலை", "ஆம்", "போதும் நன்றி", "வணக்கம்"),
+    ],
+)
+async def test_the_call_ends_after_the_task(start, language, ask, yes, end, goodbye) -> None:  # noqa: F811
+    chat = await start(language=language)
+    await call(chat)
+    assert (await turn(chat, ask))[1] is False
+    said, over = await turn(chat, yes)
+    assert not over and said.rstrip("?").endswith(
+        ("help you with", "कर सकता हूँ", "kar sakta hoon", "வேண்டுமா")
+    )
+    said, over = await turn(chat, end)
+    assert over and goodbye in said
+    assert await status() == "completed"
+    assert chat.fake.events(AWB) == ["REATTEMPT_SCHEDULED"]
+
+
+async def test_yes_to_anything_else_continues_the_call(start) -> None:  # noqa: F811
+    chat = await start()
+    await call(chat)
+    await turn(chat, "tomorrow evening")
+    await turn(chat, "yes")
+    assert await turn(chat, "yes") == ("Sure, what can I do for you?", False)
+    said, over = await turn(chat, "change it to tomorrow morning")
+    assert "Just to confirm" in said and not over
+    said, _ = await turn(chat, "yes")
+    assert "morning" in said and "anything else" in said
+    assert (await turn(chat, "nothing else, thanks"))[1]
+    assert chat.shipment["next_attempt"]["slot"] == "morning"
+
+
+@pytest.mark.parametrize(
+    "text", ["I'm busy, call me later", "bye", "abhi busy hoon baad mein baat karte hain"]
+)
+async def test_leaving_early_changes_nothing(start, text) -> None:  # noqa: F811
+    chat = await start()
+    await call(chat)
+    await turn(chat, "tomorrow evening")
+    said, over = await turn(chat, text)
+    assert over and ("Nothing has been changed" in said or "change nahi hua" in said)
+    assert chat.fake.events(AWB) == []
+
+
+async def test_no_to_a_question_does_not_end_the_call(start) -> None:  # noqa: F811
+    chat = await start()
+    await call(chat)
+    await turn(chat, "tomorrow evening")
+    said, over = await turn(chat, "no")
+    assert not over and "change" in said
+    said, over = await turn(chat, "I'm busy tomorrow, come monday evening")
+    assert not over and await status() == "answered"
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [("stop calling me", "opted out"), ("I want to talk to a person", "operations team")],
+)
+async def test_the_call_ends_when_the_agent_has_nothing_left_to_do(start, text, words) -> None:  # noqa: F811
+    chat = await start()
+    await call(chat)
+    said, over = await turn(chat, text)
+    assert over and words in said
+
+
+async def test_the_call_ends_when_a_person_takes_over(start) -> None:  # noqa: F811
+    from app.services import desk
+
+    chat = await start()
+    await call(chat)
+    await run_db(lambda s: desk.take_over(s, chat.id, "Fatima"))
+    said, over = await turn(chat, "tomorrow evening")
+    assert over and "A person from Dellivery" in said
+
+
+async def test_the_goodbye_fits_the_moment(start) -> None:  # noqa: F811
+    chat = await start()
+    await call(chat)
+
+    async def view():
+        return await run_db(lambda s: voice.view(s, s.get_one(Conversation, chat.id)))
+
+    assert (
+        "still there" in (await view())["still_there"] and "can't hear" in (await view())["goodbye"]
+    )
+    await turn(chat, "tomorrow evening")
+    await turn(chat, "yes")
+    assert (await view())["still_there"] == "" and "Thank you" in (await view())["goodbye"]
+
+
+async def test_typed_chat_never_asks_for_anything_else(start) -> None:  # noqa: F811
+    chat = await start()
+    await chat.say("tomorrow evening")
+    assert "anything else" not in await chat.say("yes")
+
+
+async def test_goodbye_after_half_the_task_does_not_deny_it(start) -> None:  # noqa: F811
+    chat = await start("ADDRESS_ISSUE")
+    await call(chat)
+    await turn(chat, "flat 12 MG Road, near City Mall, 411021")
+    said, over = await turn(chat, "yes")
+    assert "updated" in said and "anything else" not in said and not over  # a day is still open
+    said, over = await turn(chat, "I'm driving, talk later")
+    assert over and "Nothing has been changed" not in said

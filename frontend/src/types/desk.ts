@@ -183,10 +183,18 @@ export type CustomerChat = {
   with_person: boolean;
   read_only: boolean;
   messages: ChatMessage[];
-  call?: { id: string; status: "ringing" | "answered" } | null;
+  call?: {
+    id: string;
+    status: "ringing" | "answered";
+    /** Said when the customer goes quiet, and before hanging up. */
+    still_there?: string;
+    goodbye?: string;
+  } | null;
   must_type?: boolean;
   /** Only after a voice turn: the text to read aloud, without links or addresses. */
   speak?: string;
+  /** The agent has said goodbye and the call is over. */
+  end_call?: boolean;
 };
 
 export type BrandSettings = {

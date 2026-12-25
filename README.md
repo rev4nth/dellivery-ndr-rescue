@@ -25,7 +25,7 @@ The token is a demo token for reviewers. It opens the whole console, but it cann
 4. Write as the customer. Pick any line from [Scenarios to try](#scenarios-to-try) and use a new case for each one.
 5. Back in the console, open **Timeline** to see every step, including the TMS confirmation.
 6. Click **Take over** and write to the customer. The agent stays silent, but `STOP` still works. Send `monday evening` as the customer, then click **Hand back**: the agent answers it.
-7. In Chrome, click **Simulated call** and answer it in the customer window.
+7. In Chrome, click **Simulated call** and answer it in the customer window. After the booking the agent asks if you need anything else. Say "no, that's all" and it says goodbye and hangs up. It also hangs up if you say "bye" or stay silent.
 
 ## Scenarios to try
 
@@ -155,9 +155,9 @@ All results are from 25 December 2026.
 | Unconfirmed actions or duplicate bookings in that test | None |
 | Scenarios on the live system, checked in the TMS | 29 of 29 |
 | Official samples | 300 of 300, but the rules were written with them open |
-| Backend tests | 734 passed |
+| Backend tests | 751 passed |
 | Frontend tests | 21 passed |
-| Browser tests | 31 passed |
+| Browser tests | 33 passed |
 
 What the automated tests cover:
 
@@ -165,7 +165,7 @@ What the automated tests cover:
 - **Conversations:** four languages, typos, addresses in pieces, two requests in one message, changes of mind, discounts, STOP, prompt injection.
 - **Privacy:** none of the 2,000 official addresses reaches the model, and nothing personal is logged.
 - **Desk:** one operator per chat, STOP during a takeover, messages answered after a hand-back.
-- **Browser:** sign-in, filters, takeover, customer chat in three languages, simulated call, seven screen widths, accessibility.
+- **Browser:** sign-in, filters, takeover, customer chat in three languages, simulated call and how it ends, seven screen widths, accessibility.
 
 Limits:
 
