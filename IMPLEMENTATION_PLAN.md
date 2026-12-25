@@ -29,7 +29,7 @@ Last updated: 25 Dec 2026. Phases follow the engineering brief.
 
 ## Final review
 
-The technical audit, redesign, independent evaluation and hardening are finished on the branch `final-polish` and **not yet deployed**. See `docs/DEPLOYMENT_READINESS.md`.
+The technical audit, redesign, independent evaluation and hardening are finished on the branch `final-polish` and **not yet deployed**.
 
 ## Remaining work
 

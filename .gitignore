@@ -50,3 +50,7 @@ Thumbs.db
 # Private project report, kept on this computer only
 PROJECT_REPORT.md
 project-report-images/
+
+# Internal documentation, kept on this computer. The brief requires the discovery note.
+docs/*
+!docs/discovery.md

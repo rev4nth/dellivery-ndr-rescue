@@ -99,10 +99,4 @@ Docker Compose runs the frontend, the backend and the worker. PostgreSQL is not 
 
 ## Detailed documents
 
-- [System design](docs/architecture/system-design.md)
-- [Database design](docs/architecture/database-design.md)
-- [API design](docs/architecture/api-design.md)
-- [Integration design](docs/architecture/integration-design.md)
-- [Security design](docs/architecture/security-design.md)
-- [Architecture decisions](docs/decisions/architecture-decisions.md)
 - [Discovery](docs/discovery.md)

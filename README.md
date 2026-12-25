@@ -4,8 +4,6 @@ AI-assisted recovery of failed cash-on-delivery deliveries. The platform polls N
 
 **AI understands the customer. The backend decides what is allowed. The TMS performs the operation.**
 
-![Operations console](docs/screenshots/after/desktop-2-overview.png)
-
 ## How it works
 
 - A worker polls the NDR feed, stores each case once, and sends the first message.
@@ -16,7 +14,7 @@ AI-assisted recovery of failed cash-on-delivery deliveries. The platform polls N
 - After one unanswered reminder, the case goes to the desk. An operator can take over any conversation.
 - Each brand can set its tone, allowed actions, languages and an optional voice call.
 
-Details: `ARCHITECTURE.md`, `docs/architecture/` and `docs/decisions/architecture-decisions.md`. Requirements: `REQUIREMENT.md`.
+Details: `ARCHITECTURE.md`. Requirements: `REQUIREMENT.md`.
 
 ## Stack
 
@@ -119,7 +117,7 @@ Do not run migrations until `DATABASE_URL` points at Supabase.
 
 ## Deployment
 
-The frontend runs on Vercel at <https://dellivery-ndr-rescue-pi.vercel.app> and the backend and worker on AWS EC2. Start with `docs/VERCEL_EC2_OPERATIONS.md`. See `docs/EC2_DEPLOYMENT.md` for the server and `docs/setup/deployment.md` for deployment in general.
+The frontend runs on Vercel at <https://dellivery-ndr-rescue-pi.vercel.app> and the backend and worker on AWS EC2, started with `docker compose`. The nginx configuration is in `infra/nginx/`.
 
 ## Quality, stated honestly
 
@@ -133,12 +131,8 @@ The frontend runs on Vercel at <https://dellivery-ndr-rescue-pi.vercel.app> and 
 | Document | For |
 |---|---|
 | [Discovery note](docs/discovery.md) | The client's problem, scope and risks |
-| [Demo guide](docs/HACKATHON_DEMO_GUIDE.md) | Presenting the project |
-| [Technical audit](docs/FINAL_TECHNICAL_AUDIT.md) and [security audit](docs/SECURITY_AUDIT.md) | Findings and their status |
-| [Independent evaluation](evaluation/independent/report.md) and [test report](docs/FINAL_TEST_REPORT.md) | Results |
-| [Interface improvements](docs/UI_UX_IMPROVEMENTS.md) | Before and after |
-| [Architecture](ARCHITECTURE.md) and [decisions](docs/decisions/architecture-decisions.md) | How and why it is built this way |
-| [Deployment readiness](docs/DEPLOYMENT_READINESS.md) and [operations](docs/VERCEL_EC2_OPERATIONS.md) | Releasing and running it |
+| [Independent evaluation](evaluation/independent/report.md) | Results on new conversations |
+| [Architecture](ARCHITECTURE.md) | How it is built |
 
 ## Source material
 
