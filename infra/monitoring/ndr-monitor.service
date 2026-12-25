@@ -1,0 +1,7 @@
+[Unit]
+Description=NDR Rescue host check
+After=docker.service nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash /opt/ndr-rescue/infra/monitoring/check.sh

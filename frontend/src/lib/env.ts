@@ -5,6 +5,10 @@ export function getApiBaseUrl(): string {
   if (!value) {
     return DEFAULT_API_URL;
   }
+  // Behind the reverse proxy the API shares the console's origin, so no address is built in.
+  if (value === "/") {
+    return "";
+  }
 
   try {
     return new URL(value).toString().replace(/\/$/, "");

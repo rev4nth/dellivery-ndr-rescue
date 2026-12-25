@@ -1,4 +1,6 @@
 # Supabase is the database. No database container belongs here.
+name: ndr-rescue
+
 x-service: &service
   restart: unless-stopped
   logging:
@@ -15,8 +17,9 @@ services:
     image: ndr-rescue-backend
     env_file:
       - .env
+    # Loopback only. Docker bypasses host firewalls, so the public path is the reverse proxy.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test:
         - CMD
@@ -47,7 +50,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     healthcheck:
       test:
         - CMD
