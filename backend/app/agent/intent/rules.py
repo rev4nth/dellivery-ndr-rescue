@@ -19,8 +19,8 @@ def _tokens(text: str) -> list[str]:
 
 
 def bare_answer(text: str) -> IntentName | None:
-    """A plain yes or no with nothing else in the message."""
-    tokens = _tokens(text)
+    """A plain yes or no with nothing else in the message, except perhaps a goodbye."""
+    tokens = _tokens(w.GOODBYE.sub(" ", text))
     if not tokens or len(tokens) > 8:
         return None
     if all(t in w.NO_TOKENS for t in tokens) and any(t in w.NO_CORE for t in tokens):

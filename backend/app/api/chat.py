@@ -100,7 +100,7 @@ async def _voice_turn(cid: str, text: str, client: TmsClient) -> dict[str, Any]:
     replies = await handle_customer_message(cid, text, client, channel="voice")
 
     def after(session) -> dict[str, Any]:
-        said = voice.after_turn(session, cid, replies)
+        said = voice.after_turn(session, cid, replies, text)
         return {**_view(session, cid), **said}
 
     return await run_db(after)

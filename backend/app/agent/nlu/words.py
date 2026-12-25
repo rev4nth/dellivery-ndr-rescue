@@ -127,12 +127,18 @@ EXTRA = words(
     r"(?:गिफ्ट|तोहफ़ा|तोहफा|सैंपल)(?: भी)? (?:भेज|दे|चाहिए)[^\s]*",
     r"(?:பரிசு|கிஃப்ட்)[^\s]* (?:அனுப்பு|கொடு|வேண்டும்)",
 )
+# On a call: a plain goodbye. "Yes, bye" is still a yes.
+GOODBYE = words(
+    r"(?:good ?)?bye(?: ?bye)?|(?:(?:main|mai) )?(?:phone|call) (?:rakh|kaat)\w*(?: (?:raha|rahi))?(?: h(?:u|oo)n?)?",
+    r"बाय|(?:फ़ोन|फोन|कॉल) (?:रख|काट)[^\s]*|பை பை|போனை வை",
+)
 # On a call: hang up now, whatever was being discussed.
 END_CALL = words(
     r"(?:good ?)?bye(?: ?bye)?|hang up|(?:end|cut|disconnect|drop) (?:the |this )?call",
     r"(?:i'?m|i am) (?:busy|driving|in a meeting|at work)|(?:call|talk|speak)(?: to)?(?: me| you)? later|not a good time",
     r"(?:phone|call) (?:rakh|kaat|band)\w*|(?:abhi )?busy h(?:u|oo)n?|baad (?:mein|me) (?:baat|call|phone)\w*",
     r"बाय|(?:फ़ोन|फोन|कॉल) (?:रख|काट|बंद)[^\s]*|बाद में (?:बात|कॉल|फोन|फ़ोन)|(?:अभी )?(?:व्यस्त|बिज़ी|बिजी) हूँ",
+    r"(?:wrong|galat) number|(?:ग़लत|गलत|रॉन्ग|रॉंग) नंबर|(?:தவறான|தப்பான|ராங்) (?:எண்|நம்பர்)",
     r"பை பை|போனை வை|அழைப்பை (?:துண்டி|முடி)|(?:பிறகு|அப்புறம்) (?:பேச|கூப்பிட|அழை)|பிஸியா",
 )
 # After everything is settled these mean "we are done". Earlier they mean nothing in particular.
@@ -142,6 +148,28 @@ NOTHING_ELSE = words(
     r"bas(?: itna hi| ho gaya)?|(?:aur )?kuch (?:aur )?nahi|shukriya|dhanyavaa?d",
     r"बस|(?:और )?कुछ (?:और )?नहीं|शुक्रिया|धन्यवाद",
     r"வேற(?:ு)? (?:எதுவும்|ஒன்றும்|ஒண்ணும்)|எதுவும் (?:இல்லை|வேண்டாம்)|போதும்|நன்றி|podhum|nandri|vera (?:onnum|ethuvum) illa",
+)
+# "I don't want anything else" is not a refusal of the parcel.
+NOTHING_WANTED = words(
+    r"(?:don'?t|do not) (?:want|need) anything(?: else| more)?",
+    r"kuch (?:aur |bhi )?nahi(?:n)? chahiye|^(?:ji )?(?:nahi )?nahi chahiye$|^vendam$",
+    r"कुछ (?:और |भी )?नहीं चाहिए|^(?:जी )?(?:नहीं )?नहीं चाहिए$",
+    r"(?:எதுவும்|ஒன்றும்|ஒண்ணும்) வேண்டாம்|^(?:இல்லை )?வேண்டாம்$",
+)
+# A bare "okay" after "anything else?" ends the call.
+JUST_OK = words(
+    r"^(?:(?:ok|okay|alright|fine|great|perfect|cool|theek hai|thik hai|accha|acha|seri|sari) ?)+$",
+    r"^(?:(?:ठीक है|अच्छा|ओके|சரி|ஓகே) ?)+$",
+)
+ONE_MORE = words(
+    r"(?:one|1|a|another) (?:more )?(?:thing|question)|something else|ek (?:aur )?(?:baat|sawaal)",
+    r"एक (?:और )?(?:बात|सवाल)|(?:இன்னொரு|இன்னும் ஒரு) (?:விஷயம்|கேள்வி)",
+)
+# "Thanks, but when will he come?" is not a goodbye.
+MORE_TO_SAY = words(
+    r"but|when|what|how|why|who|where|will (?:he|she|they|you|the|it|i)|delivery (?:boy|guy|man|agent)",
+    r"lekin|magar|kab|kya|kaise|kitn[aei]|kaun|kahan",
+    r"लेकिन|मगर|कब|क्या|कैसे|कितन[^\s]*|कौन|कहाँ|ஆனால்|ஆனா|எப்போ(?:து)?|என்ன|எப்படி|எவ்வளவு|யார்|எங்கே",
 )
 CASH_ONLY = words(
     rf"online {NEG}|(?:not|don'?t|cant|can'?t|cannot) (?:want to )?(?:pay )?online|cash (?:hi )?(?:dunga|dungi|de dunga|ready hai|on delivery)",

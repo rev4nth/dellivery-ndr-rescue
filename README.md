@@ -155,7 +155,7 @@ All results are from 25 December 2026.
 | Unconfirmed actions or duplicate bookings in that test | None |
 | Scenarios on the live system, checked in the TMS | 29 of 29 |
 | Official samples | 300 of 300, but the rules were written with them open |
-| Backend tests | 751 passed |
+| Backend tests | 768 passed |
 | Frontend tests | 21 passed |
 | Browser tests | 33 passed |
 

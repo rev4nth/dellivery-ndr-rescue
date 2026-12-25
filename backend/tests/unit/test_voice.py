@@ -124,7 +124,7 @@ async def turn(chat, text: str) -> tuple[str, bool]:
     said = await run_db(lambda s: voice.wrap_up(s, chat.id, text))
     if said is None:
         replies = await handle_customer_message(chat.id, text, chat.client, NO_LLM, channel="voice")
-        said = await run_db(lambda s: voice.after_turn(s, chat.id, replies))
+        said = await run_db(lambda s: voice.after_turn(s, chat.id, replies, text))
     return said["speak"], said["end_call"]
 
 
@@ -243,3 +243,73 @@ async def test_goodbye_after_half_the_task_does_not_deny_it(start) -> None:  # n
     assert "updated" in said and "anything else" not in said and not over  # a day is still open
     said, over = await turn(chat, "I'm driving, talk later")
     assert over and "Nothing has been changed" not in said
+
+
+DONE = ["tomorrow evening", "yes"]
+
+
+@pytest.mark.parametrize(
+    ("reason", "turns", "ends", "events"),
+    [
+        # "Yes, bye" is a yes: the booking is made before the goodbye.
+        ("CUSTOMER_NOT_REACHABLE", ["tomorrow evening", "yes, bye"], True, ["REATTEMPT_SCHEDULED"]),
+        (
+            "CUSTOMER_NOT_REACHABLE",
+            ["kal shaam", "haan theek hai main phone rakhta hoon"],
+            True,
+            ["REATTEMPT_SCHEDULED"],
+        ),
+        ("CUSTOMER_NOT_REACHABLE", ["कल शाम", "हाँ ठीक है बाय"], True, ["REATTEMPT_SCHEDULED"]),
+        ("CUSTOMER_NOT_REACHABLE", ["நாளை மாலை", "ஆம் பை பை"], True, ["REATTEMPT_SCHEDULED"]),
+        ("REFUSED", ["I don't want it", "yes bye"], True, ["RTO_CONFIRMED"]),
+        ("CUSTOMER_NOT_REACHABLE", ["tomorrow evening", "no bye"], True, []),
+        ("CUSTOMER_NOT_REACHABLE", ["tomorrow evening", "thank you bye"], True, []),
+        ("CUSTOMER_NOT_REACHABLE", ["wrong number"], True, []),
+        # Ways to say "nothing else".
+        ("CUSTOMER_NOT_REACHABLE", [*DONE, "okay"], True, ["REATTEMPT_SCHEDULED"]),
+        (
+            "CUSTOMER_NOT_REACHABLE",
+            [*DONE, "no that's all thank you so much for your help"],
+            True,
+            ["REATTEMPT_SCHEDULED"],
+        ),
+        (
+            "CUSTOMER_NOT_REACHABLE",
+            [*DONE, "जी नहीं और कुछ नहीं चाहिए धन्यवाद"],
+            True,
+            ["REATTEMPT_SCHEDULED"],
+        ),
+        ("CUSTOMER_NOT_REACHABLE", [*DONE, "வேண்டாம்"], True, ["REATTEMPT_SCHEDULED"]),
+        # These still need an answer, so the call goes on.
+        (
+            "CUSTOMER_NOT_REACHABLE",
+            [*DONE, "thanks but when will he come"],
+            False,
+            ["REATTEMPT_SCHEDULED"],
+        ),
+        (
+            "CUSTOMER_NOT_REACHABLE",
+            [*DONE, "thanks but I don't want the parcel"],
+            False,
+            ["REATTEMPT_SCHEDULED"],
+        ),
+        ("CUSTOMER_NOT_REACHABLE", [*DONE, "yes one more thing"], False, ["REATTEMPT_SCHEDULED"]),
+        ("CUSTOMER_NOT_REACHABLE", [*DONE, "cancel it"], False, ["REATTEMPT_SCHEDULED"]),
+    ],
+)
+async def test_how_people_really_end_calls(start, reason, turns, ends, events) -> None:  # noqa: F811
+    chat = await start(reason)
+    await call(chat)
+    for text in turns[:-1]:
+        assert not (await turn(chat, text))[1]
+    said, over = await turn(chat, turns[-1])
+    assert over is ends
+    assert chat.fake.events(AWB) == events
+    assert not (events and over and "Nothing has been changed" in said)
+
+
+async def test_a_typed_yes_bye_is_a_yes(start) -> None:  # noqa: F811
+    chat = await start()
+    await chat.say("tomorrow evening")
+    await chat.say("yes bye")
+    assert chat.fake.events(AWB) == ["REATTEMPT_SCHEDULED"]

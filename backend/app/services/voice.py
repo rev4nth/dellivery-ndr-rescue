@@ -117,6 +117,22 @@ def _settled(memory: Memory) -> bool:
     return bool(memory.done) and not memory.pending and not memory.awaiting
 
 
+def _nothing_else(text: str, name: IntentName, asked: bool) -> bool:
+    """The answer to "anything else?" is no, in any of the ways people say it."""
+    if len(text.split()) > 14:
+        return False
+    if asked and (w.NOTHING_WANTED.search(text) or w.JUST_OK.search(text)):
+        return True
+    if name is I.DENY and len(text.split()) <= 7:
+        return True
+    vague = name in {I.CONFIRM, I.DENY, I.UNCLEAR, I.OFF_TOPIC}
+    return vague and bool(w.NOTHING_ELSE.search(text))
+
+
+def _has_more(text: str, name: IntentName) -> bool:
+    return bool(w.ONE_MORE.search(text)) or (name is I.CONFIRM and len(text.split()) <= 4)
+
+
 def wrap_up(session: Session, conversation_id: str, text: str) -> dict[str, Any] | None:
     """Handle the end of a call: "no, that's all", "bye", "call me later".
 
@@ -134,12 +150,15 @@ def wrap_up(session: Session, conversation_id: str, text: str) -> dict[str, Any]
     memory, settled = snapshot.memory, _settled(snapshot.memory)
     language = snapshot.facts.rules.reply_language(reading.language or conversation.language)
     vague = reading.name in {I.CONFIRM, I.DENY, I.UNCLEAR, I.OFF_TOPIC}
-    short = len(text.split()) <= 7
-    done = settled and vague and short and (reading.name is I.DENY or w.NOTHING_ELSE.search(text))
-    if done or (vague and w.END_CALL.search(text)):
+    plain = " ".join(re.sub(r"[.,!?।]", " ", text).split())
+    more = bool(w.MORE_TO_SAY.search(plain))
+    if memory.pending and reading.name is I.CONFIRM and w.GOODBYE.search(plain):
+        return None  # "yes, bye": the engine books it, then after_turn says goodbye
+    done = settled and not more and _nothing_else(plain, reading.name, memory.closing)
+    if done or (vague and not more and w.END_CALL.search(plain)):
         reply = say("call_goodbye" if memory.done else "call_goodbye_open", language)
         end = True
-    elif settled and memory.closing and reading.name is I.CONFIRM:
+    elif settled and memory.closing and vague and _has_more(plain, reading.name):
         reply, end = say("call_go_ahead", language), False
         memory.closing = False
         conversation.context = memory.dump()
@@ -155,7 +174,9 @@ def wrap_up(session: Session, conversation_id: str, text: str) -> dict[str, Any]
     return {"speak": reply, "end_call": end}
 
 
-def after_turn(session: Session, conversation_id: str, replies: list[str]) -> dict[str, Any]:
+def after_turn(
+    session: Session, conversation_id: str, replies: list[str], heard: str = ""
+) -> dict[str, Any]:
     """What to say after a turn, and whether the call is over, as on a real phone."""
     speak = spoken(session, conversation_id, replies)
     call = active(session, conversation_id, lock=True)
@@ -171,6 +192,12 @@ def after_turn(session: Session, conversation_id: str, replies: list[str]) -> di
         return {"speak": speak, "end_call": True}
     memory.closing = _settled(memory)
     conversation.context = memory.dump()
+    if memory.done and not memory.pending and w.GOODBYE.search(heard):
+        goodbye = say("call_goodbye", language)
+        engine.add_message(session, conversation, "agent", goodbye, VOICE)
+        _end(session, call, conversation.case_id, "completed", "the agent said goodbye")
+        session.flush()
+        return {"speak": f"{speak} {goodbye}".strip(), "end_call": True}
     if memory.closing:
         question = say("call_anything_else", language)
         engine.add_message(session, conversation, "agent", question, VOICE)
