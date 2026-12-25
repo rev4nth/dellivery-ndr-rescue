@@ -38,7 +38,7 @@ export function CaseWorkspace({ caseId, back }: { caseId: string; back: string }
       </div>
     );
   return (
-    <div className="grid h-full min-h-0 xl:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_23rem]">
       <ChatPanel
         detail={data}
         refresh={refresh}

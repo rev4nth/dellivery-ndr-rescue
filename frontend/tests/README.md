@@ -1,5 +1,3 @@
-# Frontend tests
-
-Component and route tests will be added with the operations workflows.
-
-Current verification uses `npm run lint`, `npm run typecheck`, and a production build.
+- `unit/`: logic and components, with Vitest
+- `e2e/`: user journeys in a browser, with Playwright, on isolated data
+- `tools/`: building and serving the test version, screenshots, speed

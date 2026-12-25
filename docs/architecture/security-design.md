@@ -50,7 +50,7 @@ The TMS key sent with an evaluation request is kept only in the memory of the AP
 
 ## Access
 
-- The console API needs `X-Ops-Token`. This is one shared token, not per-user accounts. The name entered at takeover is recorded but not verified.
+- The console API needs `X-Ops-Token`. This is one shared token, not per-user accounts. The name entered at sign-in is recorded but not verified.
 - The browser keeps the token in session storage, so it is gone when the tab closes.
 - A customer chat link is protected only by its random conversation id.
 
@@ -63,6 +63,8 @@ The TMS key sent with an evaluation request is kept only in the memory of the AP
 
 ## Known limits
 
-- Redaction uses rules. An address written in an unusual way could pass through, which would then reach Gemini. The stored name, phone and address of the customer are also removed by exact match. Gemini receives the redacted message, recent redacted turns and basic order facts.
-- There is no rate limit on the public chat and evaluation endpoints.
+- Masking for Gemini uses a fixed list of everyday words in Latin script. In Hindi and Tamil script it uses patterns, so an unusual place name could still pass.
+- nginx limits requests per address. There is no limit per conversation.
 - Gemini's free tier may use submitted text to improve Google's products. Use a paid key in production.
+
+The full review is in [SECURITY_AUDIT.md](../SECURITY_AUDIT.md).

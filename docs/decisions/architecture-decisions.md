@@ -79,3 +79,21 @@
 **Decision:** The voice call uses the browser's microphone and speech features and the existing conversation engine.  
 **Why:** It needs no telephony account, and the numbers in the pilot pack may belong to real people, so they must not be dialled.  
 **Consequence:** It reaches only customers who have the chat open. A telephony provider could later use the same engine. The automatic call is off by default, because the client asked for one reminder and no spam.
+
+## ADR-015 — Unknown words never reach the model
+
+**Decision:** In Latin script only words from a fixed vocabulary are sent to Gemini. Close typos are replaced by the listed word.  
+**Why:** The earlier filter looked for signs of an address and missed some. An allow list fails on the safe side.  
+**Consequence:** Gemini sometimes sees `[X]` where a harmless word was. The second holdout, with this filter on, still reached 29 of 30.
+
+## ADR-016 — Read back after every write
+
+**Decision:** A TMS write counts as done only after the shipment has been read again.  
+**Why:** The customer and the courier act on what we confirm.  
+**Consequence:** One more TMS request per write.
+
+## ADR-017 — Reads and single statements without a transaction
+
+**Decision:** `read_db` runs them in autocommit mode, and idle connections are pinged only after a pause.  
+**Why:** The database is 132 ms away, and a transaction adds two round trips.  
+**Consequence:** Several reads in one request may see slightly different moments, which is fine for the console.

@@ -64,7 +64,15 @@ export async function signedIn(page: Page, name = "Fatima") {
   );
 }
 
-export const noSidewaysScroll = async (page: Page) =>
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-  ).toBeLessThanOrEqual(0);
+/** Names what sticks out, so a failure says where to look. */
+export const noSidewaysScroll = async (page: Page) => {
+  const wide = await page.evaluate(() =>
+    document.documentElement.scrollWidth <= window.innerWidth
+      ? []
+      : [...document.querySelectorAll("body *")]
+          .filter((element) => element.getBoundingClientRect().right > window.innerWidth)
+          .map((element) => `${element.tagName} ${element.className} ${element.textContent}`)
+          .map((text) => text.slice(0, 120)),
+  );
+  expect(wide, page.url()).toEqual([]);
+};

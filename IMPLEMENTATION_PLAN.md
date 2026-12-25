@@ -20,12 +20,16 @@ Last updated: 25 Dec 2026. Phases follow the engineering brief.
 
 | Check | Result |
 |---|---|
-| Backend tests | 610 passed |
+| Backend tests | 675 passed |
 | Gold replay, rules only, in-sample | 300 of 300 |
 | Live scenarios through the evaluation hooks | 29 of 29 on the third run (26 and 27 before fixes) |
 | Ingestion | 2,000 NDRs in about 2 min 20 s; a repeat poll added none; a worker killed mid-poll resumed without duplicates |
 | First contact | 2,000 of 2,000 within 30 minutes of ingestion. None within 30 minutes of the failed attempt, because the seed attempts are days old |
 | Console | Production build passes; checked in Chrome at 1440 and 390 px; takeover and operator sign-in exercised |
+
+## Final review
+
+The technical audit, redesign, independent evaluation and hardening are finished on the branch `final-polish` and **not yet deployed**. See `docs/DEPLOYMENT_READINESS.md`.
 
 ## Remaining work
 

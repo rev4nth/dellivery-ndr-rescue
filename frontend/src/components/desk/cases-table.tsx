@@ -1,6 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, PackageSearch, Search, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  PackageSearch,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -12,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { usePoll } from "@/hooks/use-poll";
 import { ACTIONS, ago, label, LANGUAGES, number, REASONS, STATUSES, when } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { caseQuery, fetchBrands, fetchCases, type CaseFilters } from "@/services/desk";
 import type { CaseRow } from "@/types/desk";
 
@@ -42,6 +50,7 @@ export function CasesTable() {
   );
   const brands = usePoll("brands", fetchBrands, 300000);
   const [open, setOpen] = useState<CaseRow | null>(null);
+  const [more, setMore] = useState(false);
 
   // Filters live in the page address, so a filtered list can be shared and survives a reload.
   const set = (changes: Partial<Record<Key, string>>) => {
@@ -87,35 +96,47 @@ export function CasesTable() {
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchBox key={filters.q || "none"} value={filters.q ?? ""} onSearch={(q) => set({ q })} />
-        {select("status", "All statuses", Object.entries(STATUSES))}
-        {select("reason", "All reasons", Object.entries(REASONS))}
-        {select("language", "All languages", Object.entries(LANGUAGES))}
-        {select(
-          "brand",
-          "All brands",
-          (brands.data ?? []).map((row) => [row.brand, row.brand]),
-        )}
-        <fieldset className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <legend className="sr-only">Date of the failed attempt</legend>
-          <label className="flex items-center gap-2">
-            Failed from
-            <input
-              type="date"
-              className={`${FIELD} text-foreground`}
-              value={filters.date_from ?? ""}
-              onChange={(event) => set({ date_from: event.target.value })}
-            />
-          </label>
-          <label className="flex items-center gap-2">
-            to
-            <input
-              type="date"
-              className={`${FIELD} text-foreground`}
-              value={filters.date_to ?? ""}
-              onChange={(event) => set({ date_to: event.target.value })}
-            />
-          </label>
-        </fieldset>
+        <Button
+          variant="outline"
+          size="lg"
+          className="sm:hidden"
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+        >
+          <SlidersHorizontal aria-hidden />
+          Filters{active.length ? ` (${active.length})` : ""}
+        </Button>
+        <div className={cn("flex flex-wrap items-center gap-2", !more && "max-sm:hidden")}>
+          {select("status", "All statuses", Object.entries(STATUSES))}
+          {select("reason", "All reasons", Object.entries(REASONS))}
+          {select("language", "All languages", Object.entries(LANGUAGES))}
+          {select(
+            "brand",
+            "All brands",
+            (brands.data ?? []).map((row) => [row.brand, row.brand]),
+          )}
+          <fieldset className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <legend className="sr-only">Date of the failed attempt</legend>
+            <label className="flex items-center gap-2">
+              Failed from
+              <input
+                type="date"
+                className={`${FIELD} text-foreground`}
+                value={filters.date_from ?? ""}
+                onChange={(event) => set({ date_from: event.target.value })}
+              />
+            </label>
+            <label className="flex items-center gap-2">
+              to
+              <input
+                type="date"
+                className={`${FIELD} text-foreground`}
+                value={filters.date_to ?? ""}
+                onChange={(event) => set({ date_to: event.target.value })}
+              />
+            </label>
+          </fieldset>
+        </div>
         {active.length ? (
           <Button
             variant="ghost"
@@ -187,7 +208,7 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (q: string) =
     return () => clearTimeout(timer);
   });
   return (
-    <div className="relative w-full sm:w-64">
+    <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
       <Search
         aria-hidden
         className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"

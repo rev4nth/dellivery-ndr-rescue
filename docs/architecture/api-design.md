@@ -43,9 +43,11 @@ These need the `X-Ops-Token` header when `OPS_API_TOKEN` is set. In production w
 | GET | `/api/v1/status` | Build phase and configuration, no token needed |
 | GET | `/api/v1/cases` | List, search and filter NDR cases |
 | GET | `/api/v1/cases/{id}` | Case, shipment, messages, TMS writes, timeline |
-| GET | `/api/v1/metrics?source=` | KPIs calculated from stored records |
-| GET | `/api/v1/worker` | Last NDR poll and job counts |
-| POST | `/api/v1/conversations/{id}/takeover` | Stop the agent and take control |
+| GET | `/api/v1/metrics?source=&date_from=&date_to=` | KPIs calculated from stored records |
+| GET | `/api/v1/activity` | Latest events on pilot cases |
+| GET | `/api/v1/worker` | Last NDR poll, job counts and recent Gemini results |
+| POST | `/api/v1/conversations/{id}/takeover` | Stop the agent and take control, with a reason. 409 if a colleague has it |
+| POST | `/api/v1/conversations/{id}/notes` | Internal note, never shown to the customer |
 | POST | `/api/v1/conversations/{id}/release` | Return the conversation to the agent |
 | POST | `/api/v1/conversations/{id}/messages` | Desk message to the customer |
 | POST | `/api/v1/conversations/{id}/call` | Have the agent call the customer in the web chat |

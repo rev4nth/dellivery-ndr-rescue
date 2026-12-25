@@ -108,13 +108,13 @@ function Report({ m }: { m: Metrics }) {
         Sandbox data. The parcels are simulated and the replies come from test conversations, so
         these figures do not predict results with real customers.
       </p>
-      <section
-        aria-label="Client targets"
-        className="overflow-x-auto rounded-lg border border-border bg-card"
-      >
-        <table className="w-full min-w-[40rem] text-left text-sm">
-          <caption className="px-5 pt-4 pb-2 text-left font-semibold">Client targets</caption>
-          <thead className="text-muted-foreground">
+      <section aria-label="Client targets" className="rounded-lg border border-border bg-card">
+        <table className="w-full text-left text-sm max-md:block">
+          <caption className="px-5 pt-4 pb-2 text-left font-semibold max-md:block">
+            Client targets
+          </caption>
+          {/* On a phone each row becomes a block, so nothing is hidden to the side. */}
+          <thead className="text-muted-foreground max-md:sr-only">
             <tr className="border-b border-border">
               {["Measure", "Now", "Target", "How it is counted"].map((name) => (
                 <th key={name} scope="col" className="px-5 py-2 font-medium">
@@ -123,7 +123,7 @@ function Report({ m }: { m: Metrics }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border max-md:block">
             {(
               [
                 [
@@ -158,13 +158,20 @@ function Report({ m }: { m: Metrics }) {
                 ],
               ] as const
             ).map(([name, value, target, how]) => (
-              <tr key={name}>
-                <th scope="row" className="px-5 py-2.5 font-medium">
+              <tr key={name} className="max-md:block max-md:px-5 max-md:py-3">
+                <th scope="row" className="font-medium max-md:block md:px-5 md:py-2.5">
                   {name}
                 </th>
-                <td className="px-5 py-2.5 whitespace-nowrap">{value}</td>
-                <td className="px-5 py-2.5 whitespace-nowrap text-muted-foreground">{target}</td>
-                <td className="px-5 py-2.5 text-muted-foreground">{how}</td>
+                <td className="whitespace-nowrap max-md:mt-0.5 max-md:inline-block max-md:text-base max-md:font-medium md:px-5 md:py-2.5">
+                  {value}
+                </td>
+                <td className="whitespace-nowrap text-muted-foreground max-md:ml-3 max-md:inline-block md:px-5 md:py-2.5">
+                  <span className="md:hidden">Target: </span>
+                  {target}
+                </td>
+                <td className="text-muted-foreground max-md:mt-0.5 max-md:block md:px-5 md:py-2.5">
+                  {how}
+                </td>
               </tr>
             ))}
           </tbody>

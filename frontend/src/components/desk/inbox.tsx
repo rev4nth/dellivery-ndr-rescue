@@ -50,7 +50,7 @@ export function Inbox() {
   const selected = chosen ?? data?.data[0]?.id;
 
   return (
-    <div className="-m-4 grid h-[calc(100dvh-3.5rem)] bg-card lg:-m-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <div className="-m-4 grid h-[calc(100dvh-3.5rem)] grid-cols-[minmax(0,1fr)] bg-card lg:-m-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <h1 className="sr-only">Conversations</h1>
       <section
         aria-label="Conversation list"

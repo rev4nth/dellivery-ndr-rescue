@@ -41,8 +41,8 @@ Every write:
 2. Insert an `actions` row with a unique idempotency key.
 3. Send `Idempotency-Key`.
 4. On success, store the TMS body and append a timeline event.
-5. On uncertainty, read the shipment and reconcile. Also compare the final state with the request before reporting success.
-6. Confirm to the customer only after reconciliation succeeds.
+5. Read the shipment back, also after a good answer, and compare it with the request.
+6. Tell the customer only when the shipment shows the change. Otherwise retry with the same key, and then hand the case to the desk.
 
 ## Idempotency key shape
 

@@ -1,7 +1,10 @@
 node_modules
 .next
-.next-prod
+.next-*
 cache
+tests
+test-results
+playwright-report
 .env
 .env.*
 !.env.example

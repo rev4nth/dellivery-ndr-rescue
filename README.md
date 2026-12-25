@@ -4,6 +4,8 @@ AI-assisted recovery of failed cash-on-delivery deliveries. The platform polls N
 
 **AI understands the customer. The backend decides what is allowed. The TMS performs the operation.**
 
+![Operations console](docs/screenshots/after/desktop-2-overview.png)
+
 ## How it works
 
 - A worker polls the NDR feed, stores each case once, and sends the first message.
@@ -103,6 +105,9 @@ Runtime traffic may use the Supabase pooler. Prefer the direct connection string
 | Backend lint | `cd backend && uv run ruff check .` |
 | Frontend lint | `cd frontend && npm run lint` |
 | Frontend types | `cd frontend && npm run typecheck` |
+| Frontend tests | `cd frontend && npm test` |
+| Browser tests | `cd frontend && npm run build:e2e && npm run test:e2e` |
+| Independent evaluation | `cd backend && uv run python ../evaluation/independent/run_eval.py --split all` |
 | Gold evaluation | `cd backend && uv run python ../evaluation/scripts/run_gold.py` |
 | Live evaluation | `cd backend && uv run python ../evaluation/scripts/live_eval.py` |
 | Migrations | `cd backend && uv run alembic upgrade head` |
@@ -115,6 +120,25 @@ Do not run migrations until `DATABASE_URL` points at Supabase.
 ## Deployment
 
 The frontend runs on Vercel at <https://dellivery-ndr-rescue-pi.vercel.app> and the backend and worker on AWS EC2. Start with `docs/VERCEL_EC2_OPERATIONS.md`. See `docs/EC2_DEPLOYMENT.md` for the server and `docs/setup/deployment.md` for deployment in general.
+
+## Quality, stated honestly
+
+- On 30 new conversations, opened once, the agent reached the right result in 29 with Gemini and in 20 without it. No conversation led to an action the customer had not confirmed.
+- All 300 official samples pass, but the rules were written with them open.
+- The TMS does not report final delivery, so re-attempt success is not measured.
+- The voice call runs in the browser and is not a phone call.
+
+## Documentation
+
+| Document | For |
+|---|---|
+| [Discovery note](docs/discovery.md) | The client's problem, scope and risks |
+| [Demo guide](docs/HACKATHON_DEMO_GUIDE.md) | Presenting the project |
+| [Technical audit](docs/FINAL_TECHNICAL_AUDIT.md) and [security audit](docs/SECURITY_AUDIT.md) | Findings and their status |
+| [Independent evaluation](evaluation/independent/report.md) and [test report](docs/FINAL_TEST_REPORT.md) | Results |
+| [Interface improvements](docs/UI_UX_IMPROVEMENTS.md) | Before and after |
+| [Architecture](ARCHITECTURE.md) and [decisions](docs/decisions/architecture-decisions.md) | How and why it is built this way |
+| [Deployment readiness](docs/DEPLOYMENT_READINESS.md) and [operations](docs/VERCEL_EC2_OPERATIONS.md) | Releasing and running it |
 
 ## Source material
 
