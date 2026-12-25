@@ -11,7 +11,9 @@ import asyncio
 import json
 import os
 import tempfile
-from datetime import timedelta
+import threading
+import time
+from datetime import UTC, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -85,6 +87,28 @@ async def seed(fake, cases: int) -> None:
                 await handle_customer_message(conversation_id, text, client, silent)
 
 
+def keep_utc() -> None:
+    """PostgreSQL returns times with a zone. SQLite forgets it, so put it back."""
+    from sqlalchemy.dialects.sqlite.base import DATETIME
+
+    plain = DATETIME.result_processor
+
+    def zoned(self, dialect, coltype):
+        read = plain(self, dialect, coltype)
+        return lambda value: value and read(value).replace(tzinfo=UTC)
+
+    DATETIME.result_processor = zoned
+
+
+def keep_polling(fake) -> None:
+    """Stands in for the worker, so the console sees a live feed."""
+    from app.services.ingestion import poll_open_ndrs
+
+    while True:
+        time.sleep(60)
+        asyncio.run(poll_open_ndrs(fake.client()))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8020)
@@ -102,6 +126,8 @@ def main() -> None:
     from app.services import evaluation
     from tests.support.fake_tms import FakeTms
 
+    keep_utc()
+
     def engine(_=None):
         return create_engine(url, connect_args={"timeout": 30, "check_same_thread": False})
 
@@ -114,6 +140,7 @@ def main() -> None:
 
     database.init_database()
     asyncio.run(seed(fake, args.cases))
+    threading.Thread(target=keep_polling, args=(fake,), daemon=True).start()
     print("ready", flush=True)
     uvicorn.run("app.main:app", host="127.0.0.1", port=args.port, log_level="warning")
 

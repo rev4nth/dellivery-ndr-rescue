@@ -17,7 +17,7 @@ const PHASES: Record<CallPhase, string> = {
   speaking: "Dellivery is speaking",
   listening: "Listening. Speak now",
   thinking: "One moment",
-  paused: "On the call",
+  paused: "Waiting for you",
 };
 
 export function CallPanel({
@@ -48,8 +48,8 @@ export function CallPanel({
   const waiting = ringing && phase === "idle";
   return (
     <section
-      aria-label="Voice call"
-      className="space-y-3 border-b border-border bg-[#e9f3ec] px-4 py-3 text-[#12301d]"
+      aria-label="Simulated voice call"
+      className="space-y-3 border-b border-border bg-accent-soft px-4 py-3"
     >
       <div className="flex items-center justify-between gap-3">
         <p role="status" className="flex items-center gap-2 font-medium">
@@ -58,7 +58,7 @@ export function CallPanel({
           ) : (
             <Phone aria-hidden className="size-4 shrink-0" />
           )}
-          {waiting ? `Dellivery is calling about your ${brand} delivery` : PHASES[phase]}
+          {waiting ? `Incoming call about your ${brand} delivery` : PHASES[phase]}
         </p>
         <select
           aria-label="Call language"
@@ -76,6 +76,9 @@ export function CallPanel({
           ))}
         </select>
       </div>
+      <p className="w-fit rounded-md bg-warning-soft px-2 py-0.5 text-sm text-warning">
+        Simulated call in your browser. This is not a phone call.
+      </p>
       {note ? <p className="text-sm">{note}</p> : null}
       <div className="flex flex-wrap gap-2">
         {waiting ? (
@@ -94,7 +97,7 @@ export function CallPanel({
       </div>
       {waiting ? (
         <p className="text-sm">
-          The call uses your microphone. Your browser turns speech into text, which may happen
+          Your browser will ask to use the microphone. It turns speech into text, which may happen
           online. Do not say your address or phone number.
         </p>
       ) : null}

@@ -33,7 +33,10 @@ for (const [size, width, height] of [
   await page.goto(`${web}/`);
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${out}/${size}-1-sign-in.png` });
-  await page.evaluate((value) => sessionStorage.setItem("ndr-ops-token", value), token);
+  await page.evaluate((value) => {
+    sessionStorage.setItem("ndr-ops-token", value);
+    sessionStorage.setItem("ndr-ops-name", "Fatima");
+  }, token);
   for (const [name, path] of [
     ["2-overview", "/"],
     ["3-cases", "/cases"],

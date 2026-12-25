@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from app.agent.conversation.state import State
 from app.core.config import get_settings
 from app.core.database import read_db, run_db
 from app.core.errors import AppError
@@ -29,18 +30,26 @@ class CallAnswer(BaseModel):
 
 def _view(session, conversation_id: str) -> dict[str, Any]:
     row = session.execute(
-        select(Conversation, Shipment.brand, NdrCase.source)
+        select(Conversation, Shipment, NdrCase.source)
         .join(NdrCase, Conversation.case_id == NdrCase.id)
         .join(Shipment, NdrCase.shipment_id == Shipment.id)
         .where(Conversation.id == conversation_id)
     ).one_or_none()
     if row is None:
         raise AppError("NOT_FOUND", "This chat link is not valid", 404)
-    conversation, brand, source = row
+    conversation, shipment, source = row
+    # No address or phone number: whoever holds the link sees this.
     return {
-        "brand": brand,
+        "brand": shipment.brand,
+        "item": ", ".join(filter(None, (i.get("name") for i in shipment.items or []))),
+        "amount": shipment.cod_amount,
+        "payment_mode": shipment.payment_mode,
+        "next_attempt": shipment.next_attempt,
+        "returning": shipment.tms_status == "RTO_CONFIRMED",
+        "awaiting_yes": conversation.state == State.AWAITING_CONFIRMATION
+        and not conversation.human_takeover,
         "language": conversation.language,
-        "closed": conversation.state == "opted_out",
+        "closed": conversation.state == State.OPTED_OUT,
         "with_person": conversation.human_takeover,
         "read_only": source != "pilot",
         "messages": desk.messages(session, conversation_id),

@@ -64,12 +64,36 @@ export type CaseDetail = CaseRow & {
     error: string | null;
     created_at: string;
   }[];
-  timeline: { id: string; type: string; detail: Record<string, unknown>; at: string }[];
+  timeline: TimelineEvent[];
+  takeover: { actor: string; started_at: string; reason: string | null } | null;
 };
+
+export type TimelineEvent = {
+  id: string;
+  type: string;
+  detail: Record<string, unknown>;
+  at: string;
+};
+
+export type Activity = TimelineEvent & { case_id: string; awb: string; brand: string };
 
 export type CasePage = { data: CaseRow[]; page: number; per_page: number; total: number };
 
-export type Group = { key: string; cases: number; rescued: number; rto: number };
+export type Group = {
+  key: string;
+  cases: number;
+  replied: number;
+  rescued: number;
+  rto: number;
+};
+
+export type TrendPoint = {
+  at: string;
+  contacted: number;
+  rescued: number;
+  closed: number;
+  escalated: number;
+};
 
 export type Metrics = {
   totals: Record<
@@ -88,6 +112,8 @@ export type Metrics = {
   rates: Record<
     | "rescued_pct_of_replied"
     | "rescued_pct_of_contacted"
+    | "replied_pct_of_contacted"
+    | "tms_write_success_pct"
     | "rto_pct_of_cases"
     | "contacted_within_30_min_of_attempt_pct"
     | "contacted_within_30_min_of_ingest_pct",
@@ -98,6 +124,9 @@ export type Metrics = {
     number | null
   >;
   cost: {
+    ai_inr: number;
+    messaging_inr: number;
+    infra_monthly_inr: number | null;
     total_inr: number;
     per_rescue_inr: number | null;
     llm_calls: number;
@@ -106,7 +135,21 @@ export type Metrics = {
     outbound_messages: number;
     message_cost_inr: number;
   };
+  ai: {
+    messages_read: number;
+    read_by_model: number;
+    read_by_rules: number;
+    fallback_to_rules: number;
+    fallback_pct: number | null;
+    calls_ok: number;
+    calls_failed: number;
+    median_latency_ms: number | null;
+    errors: Record<string, number>;
+  };
   writes: Record<string, number>;
+  writes_by_action: Record<string, Record<string, number>>;
+  trend: { unit: "hour" | "day"; points: TrendPoint[] };
+  by_language_performance: Group[];
   by_reason: Group[];
   by_brand: Group[];
   by_resolution: Record<string, number>;
@@ -117,10 +160,24 @@ export type Metrics = {
 export type WorkerStatus = {
   ingestion: { status: string; last_completed_at: string | null; updated_at: string | null };
   jobs: Record<string, Record<string, number>>;
+  overdue_queues: number;
+  model: {
+    configured: boolean;
+    recent_calls: number;
+    recent_ok: number;
+    last_ok_at: string | null;
+    last_error: string | null;
+  };
 };
 
 export type CustomerChat = {
   brand: string;
+  item: string;
+  amount: number;
+  payment_mode: string;
+  next_attempt: { date: string; slot: string } | null;
+  returning: boolean;
+  awaiting_yes: boolean;
   language: string;
   closed: boolean;
   with_person: boolean;

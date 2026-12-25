@@ -1,50 +1,88 @@
 "use client";
 
+import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Inbox, LayoutDashboard, PackageSearch, SlidersHorizontal } from "lucide-react";
 
+import { Wordmark } from "@/components/layout/wordmark";
+import { Button } from "@/components/ui/button";
 import { NAV_ITEMS } from "@/constants/navigation";
+import { signOut } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const ICONS = {
-  "/": LayoutDashboard,
-  "/cases": PackageSearch,
-  "/conversations": Inbox,
-  "/analytics": BarChart3,
-  "/brands": SlidersHorizontal,
-} as const;
-
-export function Sidebar() {
+export function NavContent({
+  operator,
+  compact,
+  onNavigate,
+  onToggle,
+}: {
+  operator: string;
+  compact?: boolean;
+  onNavigate?: () => void;
+  onToggle?: () => void;
+}) {
   const pathname = usePathname();
-
   return (
-    <aside className="hidden sticky top-0 h-screen w-56 shrink-0 border-r border-border bg-sidebar text-sidebar-foreground md:flex md:flex-col">
-      <div className="border-b border-sidebar-border px-5 py-5">
-        <p className="text-lg font-semibold">NDR Rescue</p>
-        <p className="text-sm text-sidebar-foreground/70">Dellivery last mile</p>
+    <div className="flex h-full flex-col">
+      <div className={cn("flex h-16 items-center px-4", compact && "justify-center px-0")}>
+        <Link href="/" onClick={onNavigate} title="Go to the overview">
+          <Wordmark compact={compact} />
+        </Link>
       </div>
-      <nav className="flex flex-1 flex-col gap-1 p-3">
-        {NAV_ITEMS.map((item) => {
-          const Icon = ICONS[item.href];
-          const active = pathname === item.href;
+      <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 px-3 py-3">
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href;
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              key={href}
+              href={href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              title={compact ? label : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                "flex h-10 items-center gap-3 rounded-lg px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                compact && "justify-center px-0",
                 active
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                  ? "bg-accent-soft font-medium text-primary"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <Icon className="size-4" />
-              {item.label}
+              <Icon aria-hidden className="size-[1.125rem] shrink-0" />
+              <span className={compact ? "sr-only" : ""}>{label}</span>
             </Link>
           );
         })}
       </nav>
-    </aside>
+      <div className="space-y-1 border-t border-border p-3">
+        <div className={cn("flex items-center gap-2", compact && "flex-col")}>
+          {compact ? null : (
+            <p className="min-w-0 flex-1 truncate px-3 text-sm" title={operator}>
+              {operator}
+              <span className="block text-muted-foreground">Operator</span>
+            </p>
+          )}
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Sign out"
+            title="Sign out"
+            onClick={() => signOut()}
+          >
+            <LogOut aria-hidden />
+          </Button>
+          {onToggle ? (
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label={compact ? "Expand the menu" : "Collapse the menu"}
+              title={compact ? "Expand the menu" : "Collapse the menu"}
+              onClick={onToggle}
+            >
+              {compact ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </div>
   );
 }

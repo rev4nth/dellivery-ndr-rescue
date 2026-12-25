@@ -27,7 +27,7 @@ from app.models import (
 # "Rescued" means the TMS confirmed a fix. The TMS does not report the final delivery.
 RESCUED = ("reattempt", "address_update", "prepaid")
 WAITING = (State.AWAITING_CUSTOMER, State.COLLECTING_DETAILS, State.AWAITING_CONFIRMATION)
-MAX_POINTS = 48
+MIN_POINTS, MAX_POINTS = 12, 48
 
 
 def _pct(part: int, whole: int) -> float | None:
@@ -272,7 +272,9 @@ def _trend(rows: list) -> dict[str, Any]:
         return at.replace(hour=0) if daily else at
 
     last = bucket(max(times))
-    first = max(bucket(min(times)), last - step * (MAX_POINTS - 1))
+    # At least twelve steps, so a single busy hour is seen against the quiet ones before it.
+    first = min(bucket(min(times)), last - step * (MIN_POINTS - 1))
+    first = max(first, last - step * (MAX_POINTS - 1))
     points = {first + step * n: dict.fromkeys(marks, 0) for n in range((last - first) // step + 1)}
     for name, series in marks.items():
         for at in series:

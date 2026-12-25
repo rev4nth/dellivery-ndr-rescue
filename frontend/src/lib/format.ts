@@ -35,6 +35,7 @@ export const TONES: Record<string, string> = {
 };
 export const ESCALATIONS: Record<string, string> = {
   no_reply_after_call: "No reply after the reminder and a call",
+  opted_out: "Opted out earlier",
   not_allowed_for_brand: "Not allowed by the brand's settings",
   no_reply_after_reminder: "No reply after the reminder",
   customer_asked_for_person: "Customer asked for a person",
@@ -59,6 +60,8 @@ const EVENTS: Record<string, string> = {
   takeover_started: "Desk took over",
   takeover_ended: "Returned to the agent",
   manual_message: "Desk message sent",
+  operator_note: "Note",
+  outreach_skipped: "Not contacted",
   call_started: "Voice call placed",
   call_answered: "Call answered",
   call_completed: "Call ended",
@@ -87,23 +90,36 @@ export function eventDetail(type: string, detail: Record<string, unknown>): stri
       return [
         spaced(text("intent")),
         label(LANGUAGES, text("language")),
-        text("source") === "llm" ? "read by the model" : "read by rules",
+        text("source") === "llm"
+          ? "read by Gemini"
+          : detail.fallback
+            ? "read by rules, Gemini did not answer"
+            : "read by rules",
       ].join(", ");
     case "validation":
       return `${label(ACTIONS, text("action"))}: ${detail.ok ? "allowed" : "not allowed"}`;
+    case "operator_note":
+      return `${text("actor")}: ${text("text")}`;
+    case "takeover_started":
+      return [text("actor"), text("reason")].filter(Boolean).join(": ");
+    case "outreach_skipped":
+      return "This customer said STOP on another parcel";
     case "escalated":
       return escalation(text("reason"));
     case "customer_replied":
       return text("channel") === "voice" ? "On the call" : "";
     case "case_closed":
       return label(ACTIONS, text("resolution"));
-    case "takeover_started":
     case "takeover_ended":
     case "manual_message":
     case "call_started":
       return text("actor");
-    default:
-      return [label(ACTIONS, text("action")), text("note")].filter(Boolean).join(": ");
+    default: {
+      const tries = typeof detail.attempts === "number" && detail.attempts > 1;
+      const note = [text("note"), tries ? `after ${detail.attempts} tries` : ""];
+      const rest = note.filter(Boolean).join(", ");
+      return [label(ACTIONS, text("action")), rest].filter(Boolean).join(": ");
+    }
   }
 }
 
@@ -134,8 +150,8 @@ export function when(iso: string | null): string {
 }
 export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(IN, { hour: "numeric", minute: "2-digit", timeZone: TZ });
-export const plainDate = (day: string) =>
-  new Date(`${day}T00:00:00+05:30`).toLocaleDateString(IN, {
+export const plainDate = (day: string, locale = IN) =>
+  new Date(`${day}T00:00:00+05:30`).toLocaleDateString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -144,6 +160,14 @@ export const plainDate = (day: string) =>
 
 export const olderThan = (iso: string | null, minutes: number) =>
   !iso || Date.now() - new Date(iso).getTime() > minutes * 60_000;
+
+/** How long something has been going on: "12 min", "3 h". */
+export const lasting = (iso: string) =>
+  ago(iso).replace(" ago", "").replace("just now", "under 1 min");
+
+/** Today in India, as the date fields expect it, moved by some days. */
+export const indiaDay = (offset = 0) =>
+  new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: TZ });
 
 export function ago(iso: string | null): string {
   if (!iso) return "never";

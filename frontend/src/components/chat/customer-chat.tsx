@@ -1,14 +1,18 @@
 "use client";
 
+import { SendHorizontal, UserRound } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { CallPanel } from "@/components/chat/call-panel";
 import { MessageList } from "@/components/chat/message-list";
-import { FIELD } from "@/components/desk/states";
+import { chatWords, dateLocale, htmlLang } from "@/components/chat/words";
+import { Problem } from "@/components/desk/states";
+import { Mark } from "@/components/layout/wordmark";
 import { Button } from "@/components/ui/button";
 import { usePoll } from "@/hooks/use-poll";
 import { useVoiceCall } from "@/hooks/use-voice-call";
+import { plainDate, rupees } from "@/lib/format";
 import { fetchChat, sendChat } from "@/services/desk";
 import type { ChatMessage, CustomerChat as Chat } from "@/types/desk";
 
@@ -18,6 +22,7 @@ export function CustomerChat() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState<ChatMessage | null>(null);
   const [problem, setProblem] = useState("");
+  const words = chatWords(data?.language);
 
   const deliver = async (body: string, voice: boolean): Promise<Chat | null> => {
     setSending({ id: "sending", sender: "customer", text: body, at: new Date().toISOString() });
@@ -26,11 +31,9 @@ export function CustomerChat() {
       const chat = await sendChat(id, body, voice);
       await refresh();
       return chat;
-    } catch (cause) {
+    } catch {
       if (!voice) setText(body);
-      setProblem(
-        cause instanceof Error ? cause.message : "Your message was not sent. Please try again.",
-      );
+      setProblem(words.notSent);
       return null;
     } finally {
       setSending(null);
@@ -39,14 +42,16 @@ export function CustomerChat() {
   const call = useVoiceCall(id, deliver, refresh);
   const onCall = call.phase !== "idle";
 
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
-    const body = text.trim();
+  const submit = async (body: string) => {
     if (!body || sending) return;
     setText("");
     // During a call a typed answer is read back like a spoken one.
     const chat = await deliver(body, onCall);
     if (chat && onCall) void call.converse(chat);
+  };
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    void submit(text.trim());
   };
 
   const messages = data?.messages ?? [];
@@ -54,14 +59,13 @@ export function CustomerChat() {
   const arrived =
     sending &&
     messages.some((m) => m.sender === "customer" && m.text === sending.text && m.at >= sending.at);
+
   return (
-    <main className="mx-auto flex h-dvh max-w-lg flex-col border-x border-border bg-card">
-      <header className="bg-sidebar px-4 py-3 text-sidebar-foreground">
-        <h1 className="font-semibold">Dellivery</h1>
-        <p className="text-sm text-sidebar-foreground/75">
-          {data ? `Your ${data.brand} delivery` : "Delivery help"}
-        </p>
-      </header>
+    <main
+      lang={htmlLang(data?.language)}
+      className="mx-auto flex h-dvh max-w-2xl flex-col bg-card sm:border-x sm:border-border"
+    >
+      <Header chat={data} />
       {data && (data.call || onCall) ? (
         <CallPanel
           key={data.call?.id ?? "call"}
@@ -81,42 +85,113 @@ export function CustomerChat() {
         />
       ) : null}
       {error && !data ? (
-        <p role="alert" className="flex-1 p-6 text-center text-sm">
-          {error.message}
-        </p>
+        <div className="flex-1 p-4">
+          <Problem error={error} retry={refresh} />
+        </div>
       ) : (
         <MessageList
           messages={sending && !arrived ? [...messages, sending] : messages}
           mine="customer"
-          typing={Boolean(sending) && !data?.with_person}
+          typing={sending && !data?.with_person ? words.typing : undefined}
+          sent={words.sent}
+          sending={words.sending}
+          locale={dateLocale(data?.language)}
         />
       )}
-      {problem ? (
-        <p role="alert" className="px-4 pb-2 text-sm text-critical">
-          {problem}
-        </p>
-      ) : null}
       {data?.closed || data?.read_only ? (
         <p className="border-t border-border p-4 text-center text-sm text-muted-foreground">
           {data.closed
-            ? "You opted out, so this chat is closed."
-            : "This is an evaluation chat and cannot be replied to here."}
+            ? words.closed
+            : "This is an evaluation chat. Replies go through the evaluation API."}
         </p>
-      ) : (
-        <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
-          <input
-            aria-label="Your message"
-            autoComplete="off"
-            className={`${FIELD} h-11 flex-1 text-base`}
-            placeholder="Message"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <Button type="submit" className="h-11 px-5" disabled={Boolean(sending) || !text.trim()}>
-            Send
-          </Button>
-        </form>
-      )}
+      ) : data ? (
+        <footer className="border-t border-border px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {problem ? (
+            <p role="alert" className="mb-2 px-1 text-sm text-critical">
+              {problem}
+            </p>
+          ) : null}
+          {data.awaiting_yes && !sending ? (
+            <div className="mb-3 grid grid-cols-2 gap-2">
+              <Button className="h-11 text-base" onClick={() => void submit(words.yes)}>
+                {words.yes}
+              </Button>
+              <Button
+                variant="outline"
+                className="h-11 text-base"
+                onClick={() => void submit(words.no)}
+              >
+                {words.no}
+              </Button>
+            </div>
+          ) : null}
+          <form onSubmit={send} className="flex gap-2">
+            <input
+              aria-label={words.placeholder}
+              name="message"
+              autoComplete="off"
+              enterKeyHint="send"
+              maxLength={2000}
+              className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-card px-3.5 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+              placeholder={words.placeholder}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+            <Button
+              type="submit"
+              aria-label={words.send}
+              className="size-11"
+              disabled={Boolean(sending) || !text.trim()}
+            >
+              <SendHorizontal aria-hidden />
+            </Button>
+          </form>
+          <p className="mt-2 text-center text-[0.8125rem] text-muted-foreground">{words.stop}</p>
+        </footer>
+      ) : null}
     </main>
+  );
+}
+
+/** What this chat is about, so nobody has to scroll up to check the parcel. */
+function Header({ chat }: { chat?: Chat }) {
+  const words = chatWords(chat?.language);
+  const next = chat?.next_attempt;
+  const status = !chat
+    ? ""
+    : chat.returning
+      ? words.returning
+      : next
+        ? words.booked(
+            plainDate(next.date, dateLocale(chat.language)),
+            words.slots[next.slot] ?? next.slot,
+          )
+        : "";
+  return (
+    <header className="border-b border-border">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <Mark className="size-9" />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate leading-6 font-semibold">
+            {chat ? words.delivery(chat.brand) : "Dellivery"}
+          </h1>
+          {chat ? (
+            <p className="figures truncate text-sm text-muted-foreground">
+              {[chat.item, chat.returning ? "" : words.pay(rupees(chat.amount, 0))]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      {status ? (
+        <p className="figures bg-good-soft px-4 py-2 text-sm font-medium text-good">{status}</p>
+      ) : null}
+      {chat?.with_person ? (
+        <p className="flex items-center gap-2 bg-accent-soft px-4 py-2 text-sm text-primary">
+          <UserRound aria-hidden className="size-4" /> {words.person}
+        </p>
+      ) : null}
+    </header>
   );
 }

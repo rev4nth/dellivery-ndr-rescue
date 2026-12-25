@@ -3,7 +3,10 @@ import { Suspense } from "react";
 
 import { CustomerChat } from "@/components/chat/customer-chat";
 
-export const metadata: Metadata = { title: "Dellivery delivery help", robots: { index: false } };
+export const metadata: Metadata = {
+  title: { absolute: "Your Dellivery parcel" },
+  robots: { index: false },
+};
 
 export default function ChatPage() {
   return (
