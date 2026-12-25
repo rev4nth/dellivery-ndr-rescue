@@ -8,6 +8,7 @@ from app.agent.nlu import words as w
 from app.agent.nlu.address import looks_like_address, parse_address
 from app.agent.nlu.dates import parse_when
 from app.agent.nlu.language import detect_language
+from app.agent.nlu.spelling import correct
 
 I = IntentName  # noqa: E741
 ADDRESS_FIELDS = {"line1", "landmark", "pincode"}
@@ -36,6 +37,7 @@ def opens_with_yes(text: str) -> bool:
 
 def read(text: str, today: date, awaiting: str | None = None) -> tuple[CustomerIntent, bool]:
     """Return the reading and whether it is strong enough to skip the model."""
+    typed, text = text, correct(text)
     language = detect_language(text)
 
     def result(name: IntentName, strong: bool, **extra) -> tuple[CustomerIntent, bool]:
@@ -58,7 +60,8 @@ def read(text: str, today: date, awaiting: str | None = None) -> tuple[CustomerI
     fields: dict[str, str] = {}
     if in_address or wrong_address or looks_like_address(text) or re.search(r"\b\d{6}\b", text):
         blocked = w.CANCEL.search(text) or w.COMMERCIAL.search(text) or w.ABUSE.search(text)
-        fields = parse_address(text, None if blocked else awaiting)
+        # An address is kept exactly as the customer typed it.
+        fields = parse_address(typed, None if blocked else awaiting)
     when = parse_when(text, today, numeric=not fields)
     extra = {
         "date": when.day,

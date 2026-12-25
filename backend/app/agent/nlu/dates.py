@@ -66,6 +66,13 @@ SLOTS = {
 }
 CLOCK = re.compile(r"\b(\d{1,2})(?::\d\d)?\s*(am|pm|a\.m|p\.m|baje|बजे|மணி|o'?clock)", re.I)
 
+# "after 6", "by 7": people say this about daytime hours, so 1 to 7 means the afternoon or evening.
+BARE_HOUR = re.compile(
+    r"\b(?:after|by|around|at|till|until|from|post|past)\s+(\d{1,2})(?::\d\d)?\b"
+    r"(?!\s*(?:days?|din|hours?|minutes?|mins?|st|nd|rd|th|[/.:-]?\d))",
+    re.I,
+)
+
 _NEG_AFTER = re.compile(
     r"\W*(?:ko |ke din |को |is |will |work\w* |slot |mein |में )?"
     r"(?:nahi|nahin|nhi|mat|not|won'?t|doesn'?t|नहीं|मत|வேண்டாம்|முடியாது|இல்லை)",
@@ -162,7 +169,7 @@ def _next_day_number(day: int, today: date) -> date | None:
     return None
 
 
-def _slot_hits(text: str) -> list[tuple[int, int, str]]:
+def _slot_hits(text: str, numeric: bool) -> list[tuple[int, int, str]]:
     hits = [(*m.span(), slot) for slot, pattern in SLOTS.items() for m in pattern.finditer(text)]
     # "before noon" is a morning phrase that contains an afternoon word.
     hits = [h for h in hits if not any(o != h and o[0] <= h[0] and h[1] <= o[1] for o in hits)]
@@ -173,6 +180,13 @@ def _slot_hits(text: str) -> list[tuple[int, int, str]]:
                 hour += 12
             slot = "morning" if hour < 12 else "afternoon" if hour < 16 else "evening"
             hits.append((*match.span(), slot))
+    if not hits and numeric:
+        for match in BARE_HOUR.finditer(text):
+            hour = int(match.group(1))
+            if 1 <= hour <= 12:
+                hour += 12 if hour < 8 else 0
+                slot = "morning" if hour < 12 else "afternoon" if hour < 16 else "evening"
+                hits.append((*match.span(), slot))
     return sorted(hits)
 
 
@@ -191,5 +205,5 @@ def parse_when(text: str, today: date, numeric: bool = True) -> When:
     """`numeric=False` ignores bare numbers, which in an address are house or street numbers."""
     lowered = text.lower()
     day, day_unclear = _choose(lowered, _day_hits(lowered, today, numeric))
-    slot, slot_unclear = _choose(lowered, _slot_hits(lowered))
+    slot, slot_unclear = _choose(lowered, _slot_hits(lowered, numeric))
     return When(day, slot, day_unclear or slot_unclear)

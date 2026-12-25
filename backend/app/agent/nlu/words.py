@@ -33,10 +33,12 @@ OPT_OUT = words(
     r"remove my number",
     rf"{MSG} (?:bhejna |karna )?(?:band|{NEG})(?: karo| kar do| karna| bhejo| bhejna| kijiye)?",
     rf"{NEG} (?:bhejo|karo) {MSG}",
+    rf"band (?:karo|kar do|kijiye|kariye|karna) (?:ye |yeh |apne |apna |ye sab |saare )?{MSG}",
     r"stop bhejna.*",
     r"स्टॉप",
     r"(?:मैसेज|मेसेज|संदेश)(?: भेजना| करना)? (?:बंद|मत|न)(?: करो| करें| कीजिए| भेजो| भेजें| भेजिए)?",
     r"(?:செய்தி|மெசேஜ்|மேசேஜ்)[^\s]* (?:அனுப்ப வேண்டாம்|அனுப்பாதீர்கள்|அனுப்பாதே|நிறுத்து)",
+    r"(?:செய்தி|மெசேஜ்|மேசேஜ்)[^\s]* (?:அனுப்பாத|பண்ணாத|அனுப்ப வேணா|போடாத)[^\s]*",
     r"நிறுத்துங்கள்",
 )
 BARE_STOP = re.compile(r"\W*(?:please |pls |plz )?stop(?: it| now| please| pls| this)?\W*", re.I)
@@ -60,21 +62,21 @@ COMMERCIAL = words(
 
 HUMAN = words(
     r"(?:talk|speak|connect)(?: me)? (?:to|with) (?:a |an |the |your )?(?:human|agent|person|someone|manager|executive|representative)",
-    r"human agent|real person|customer care|agent|manager se baat.*|kisi (?:insaan|aadmi) se baat.*",
+    r"human agent|human being|(?:real|actual) (?:person|human)|not a (?:ro)?bot|customer care|agent|manager se baat.*|kisi (?:insaan|aadmi) se baat.*",
     r"एजेंट|मैनेजर|कस्टमर केयर|किसी (?:इंसान|व्यक्ति|आदमी) से बात",
     r"மனிதரிடம்|மேலாளர்|ஏஜென்ட்|வாடிக்கையாளர் சேவை",
 )
 
 NOT_ORDERED = words(
     r"(?:never|didn'?t|did not|havent|haven'?t|not) order(?:ed)?(?: this| it| anything)?",
-    r"not my order|wrong person",
+    r"not my order|wrong person|order(?:ed)? (?:it |this )?by mistake",
     rf"order (?:hi )?{NEG} (?:kiya|kari|diya|ki)|(?:maine|humne) (?:ye |yeh )?(?:order )?(?:hi )?{NEG} (?:mangaya|kiya)",
     r"(?:ऑर्डर|आर्डर)(?: ही)? नहीं (?:किया|की|दिया)|नहीं मंगवाया|नहीं मंगाया",
-    r"ஆர்டர் செய்யவில்லை|ஆர்டர் பண்ணல|ஆர்டர் செய்யல",
+    r"ஆர்டர் (?:செய்ய|பண்ண|போட)[^\s]* ?இல்லை|ஆர்டர் செய்யவில்லை|ஆர்டர் பண்ணல|ஆர்டர் செய்யல",
 )
 CANCEL = words(
     r"cancel(?:led)?|return (?:it|this|the \w+|to sender)|send (?:it )?back|take (?:it )?back|refuse",
-    r"(?:don'?t|dont|do not) (?:want|need)(?: it| this)?|no longer (?:want|need)|not interested|take (?:it|this) away|get rid of it|no idea what this",
+    r"(?:don'?t|dont|do not) (?:want|need)(?: it| this)?|no longer (?:want|need)|not (?:needed|required)|no need(?: of| for)? (?:it|this)|not interested|take (?:it|this) away|get rid of it|no idea what this",
     rf"return kar\w*|(?:zaroorat|zarurat|jarurat|jaroorat|jarurat) {NEG}|{NEG} mangta|wapas (?:le|kar|bhej)\w*|{NEG} chahiye|{NEG} lena|{NEG} lunga|{NEG} lungi",
     r"(?:ज़रूरत|जरूरत) नहीं|रद्द|कैंसिल|कैंसल|वापस (?:ले|कर|भेज)[^\s]*|नहीं चाहिए|नहीं लेना|नहीं लूंगा",
     r"ரத்து|கேன்சல்|திருப்பி அனுப்ப|திரும்ப எடுத்து|வேண்டாம்|தேவையில்லை",
@@ -87,6 +89,7 @@ KEEP = words(
 PREPAID = words(
     r"online|upi|pre ?-?paid|g ?pay|google pay|phone ?pe|paytm|net ?banking|(?:debit|credit) card",
     r"payment link|pay (?:now|by card|by link|through link)|pay link|link (?:bhej|send)\w*",
+    r"(?:फ़ोन|फोन|मोबाइल) से (?:पेमेंट|भुगतान|पैसे)|pay(?:ment)? (?:from|by|with|through) (?:my )?(?:phone|mobile)",
     r"फ़ोन पे|फोन पे|गूगल पे|पेटीएम|ऑनलाइन|ऑनलाईन|यूपीआई|पेमेंट लिंक|डिजिटल",
     r"ஆன்லைன|யுபிஐ|பேமெண்ட் லிங்க்|பேமென்ட் லிங்க்",
 )
