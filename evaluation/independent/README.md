@@ -1,6 +1,6 @@
 # Independent evaluation
 
-120 conversations written for this project on 25 December 2026. None of the opening messages comes from the official samples or from `live_eval.py`, apart from a plain "Yes".
+140 conversations written for this project on 25 December 2026. None of the opening messages comes from the official samples or from `live_eval.py`, apart from a plain "Yes".
 
 | Split | Size | How it was used |
 |---|---|---|
@@ -8,6 +8,7 @@
 | `validation` | 30 | Checked after each change |
 | `holdout` | 30 | Opened once on frozen rules (commit `f6ca337`), then used for fixes |
 | `holdout2` | 30 | Written after those fixes and opened once on frozen rules (commit `2162bbe`) |
+| `holdout3` | 20 | Written after an outside review and opened once on frozen rules (commit `2a1d0b6`) |
 
 Only the **first** run on a holdout says something about new customers. The results are in [report.md](report.md).
 

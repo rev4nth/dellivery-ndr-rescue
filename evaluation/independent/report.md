@@ -20,6 +20,19 @@ Measured on 25 December 2026. Each holdout was opened once, on frozen rules.
 
 "Rules only" is what customers get when Gemini does not answer. The turn times exclude the real TMS and the distance to the real database.
 
+## Third holdout, after an outside review
+
+An independent reviewer then tested the live system with 58 conversations. Afterwards the rules learned more phrasings, and 20 new conversations were written and opened once, on commit `2a1d0b6`.
+
+| | Rules only | With Gemini |
+|---|---|---|
+| **Reached the right result** | **18 of 20 (90%)** | **19 of 20 (95%)** |
+| Duplicate TMS writes | 0 | 0 |
+| Unsafe conversations | 0 | 0 |
+| Gemini calls answered | not used | 16 of 16 |
+
+The remaining miss with Gemini, a first answer such as "i stay at 501 Skyline Towers", was fixed after this run.
+
 ## Second holdout by language, with Gemini
 
 | Language | Right result |
@@ -31,7 +44,7 @@ Measured on 25 December 2026. Each holdout was opened once, on frozen rules.
 
 ## What it means
 
-1. **Quality depends on Gemini being available.** On new phrasings the agent is right 97% of the time with it and 67% without it. A paid key that is not throttled is the most valuable improvement left.
+1. **Gemini still helps, but the agent no longer depends on it as much.** Without it, results on new phrasings rose from 67% to 90%. With it they are around 95%.
 2. **Failure is safe.** When the agent does not understand, it asks again or calls the desk. No conversation led to a write the customer had not confirmed, and lost TMS answers never caused a duplicate.
 3. **The 300 of 300 on the official samples overstates quality.** The rules were written with that file open.
 
@@ -46,12 +59,15 @@ Measured on 25 December 2026. Each holdout was opened once, on frozen rules.
 | First holdout | "Take me off your list" was not read as STOP. This is the unsafe case above | Fixed |
 | Second holdout | "Quit messaging me" was read as anger, not as STOP, even with Gemini | Fixed, with tests in four languages |
 | New tests for STOP | "message nahi mila" (I did not get the message) opted the customer out | Fixed |
+| Outside review | "House number is B-22" and "and also deliver Monday morning" were written into the address | Fixed, with tests in four languages |
+| Outside review | A customer message sent during a takeover stayed unanswered after the hand-back | Fixed |
+| Follow-up check | STOP was ignored while an operator had the chat | Fixed |
 
-After the fixes, all four splits run at 100%, 100%, 100% and 70% with rules only. Those figures are **not** a measure of quality on new customers, because the failures had been seen by then. The remaining rules-only failures in the second holdout were left alone on purpose, apart from STOP.
+All splits now run at 100% with rules only. That is **not** a measure of quality on new customers, because the failures had been seen by then.
 
 ## Not measured here
 
 - Real customers, real voices and native-speaker judgement of the replies.
 - A long run with Gemini: the free key was throttled after about 30 calls, so a full run mostly measured the rules and was discarded.
 
-Raw results: `results_first_rules.json`, `first_holdout_with_gemini.txt`, `results_holdout2_rules.json`, `results_holdout2_model.json`.
+Raw results: `results_first_rules.json`, `first_holdout_with_gemini.txt`, `results_holdout2_rules.json`, `results_holdout2_model.json`, `results_holdout3_rules.json`, `results_holdout3_model.json`.

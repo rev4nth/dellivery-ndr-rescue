@@ -55,7 +55,7 @@ def read(text: str, today: date, awaiting: str | None = None) -> tuple[CustomerI
     if bare := bare_answer(text):
         return result(bare, True)
 
-    in_address = awaiting in ADDRESS_FIELDS
+    in_address = awaiting in ADDRESS_FIELDS or awaiting == "address"
     wrong_address = bool(w.ADDRESS_WRONG.search(text))
     fields: dict[str, str] = {}
     if in_address or wrong_address or looks_like_address(text) or re.search(r"\b\d{6}\b", text):

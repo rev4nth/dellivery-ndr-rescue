@@ -8,7 +8,7 @@ from app.agent.nlu.words import INDIC, words
 
 ADDRESS_WORDS = re.compile(
     r"\b(?:flat|house|plot|door|h\.? ?no|hno|makaa?n|gali|street|st|road|rd|nagar|sector|colony|lane|"
-    r"cross|apartments?|apts?|layout|block|floor|phase|building|bldg|society|tower|villa|enclave|"
+    r"cross|apartments?|apts?|layout|block|floor|phase|building|bldg|society|towers?|villa|enclave|"
     r"vihar|extension|extn|stage|chowk|marg|puram|salai|theru|mohalla|residency|heights|bagh|"
     r"ghar no|room|shop|ward|village|gaon)\b"
     # "main" alone is Hindi for "I".
@@ -26,7 +26,7 @@ PHONE = re.compile(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)")
 
 _EDGE = r"[,.;।\n]"
 _BEFORE_WORDS = (
-    r"near(?: to| by)?|opposite(?: to)?|opp\.?|behind|beside|next to|adjacent to|in front of|"
+    r"near(?: to| by)?|across(?: from)?|opposite(?: to)?|opp\.?|behind|beside|next to|adjacent to|in front of|"
     r"land ?mark(?: is| hai)?|लैंडमार्क(?: है)?|லேண்ட்மார்க்|அடையாளம்"
 )
 LANDMARK_BEFORE = re.compile(rf"(?:\b|(?<=\s))(?:{_BEFORE_WORDS})\s*[:\-]?\s*([^,;।\n]+)", re.I)
@@ -113,6 +113,11 @@ def _without_requests(text: str) -> str:
     return kept
 
 
+def _has_a_name(text: str) -> bool:
+    """A word that is not everyday language, such as "Skyline": probably a building or street."""
+    return any(word not in COMMON for word in re.findall(r"[a-z]{4,}", text.lower()))
+
+
 def _without_lead_in(text: str) -> str:
     """Drop "send it to", "main rehta hoon" and the like, but only if every word is ordinary."""
     start = _STARTS.search(text)
@@ -147,7 +152,10 @@ def find_pincode(text: str) -> tuple[str | None, str]:
 
 
 def parse_address(text: str, awaiting: str | None = None) -> dict[str, str]:
-    """Extract line1, landmark, pincode and city. Only fields that are present are returned."""
+    """Extract line1, landmark, pincode and city. Only fields that are present are returned.
+
+    `awaiting` is the field we asked for, or "address" when the opening message asked for all.
+    """
     fields: dict[str, str] = {}
     pincode, rest = find_pincode(text)
     if pincode:
@@ -175,6 +183,8 @@ def parse_address(text: str, awaiting: str | None = None) -> dict[str, str]:
     if _has_house_digit(line1) and support and named:
         fields["line1"] = line1
     elif awaiting == "line1" and any(ch.isdigit() for ch in line1):
+        fields["line1"] = line1
+    elif awaiting == "address" and _has_house_digit(line1) and _has_a_name(line1):
         fields["line1"] = line1
     elif awaiting == "landmark" and "landmark" not in fields and len(_clean(rest)) >= 3:
         fields["landmark"] = _clean(LEAD_IN.sub("", rest))

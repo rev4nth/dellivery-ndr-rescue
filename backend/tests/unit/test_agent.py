@@ -309,3 +309,20 @@ async def test_a_gift_request_is_not_answered_as_a_refund(start) -> None:
     assert "can't add anything" in reply and "stays booked" in reply and "money" not in reply
     assert "money back" in await chat.say("give me a refund")
     assert chat.fake.events(AWB) == ["REATTEMPT_SCHEDULED"]
+
+
+async def test_first_answer_to_the_address_question_is_an_address(start) -> None:
+    chat = await start("ADDRESS_ISSUE")
+    assert "landmark" in await chat.say("i stay at 501 Skyline Grandeur")
+    await chat.say("across from the metro station")
+    await chat.say("pin is 411072")
+    await chat.say("correct")
+    address = chat.shipment["address"]
+    assert (address["line1"], address["landmark"]) == ("501 Skyline Grandeur", "the metro station")
+
+
+@pytest.mark.parametrize("text", ["why did you call me 2 times?", "come at 5 pm", "ok 1 minute"])
+async def test_other_first_answers_are_not_taken_for_an_address(start, text) -> None:
+    chat = await start("ADDRESS_ISSUE")
+    await chat.say(text)
+    assert not (await chat.row())[0].context["address"].get("line1")

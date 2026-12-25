@@ -224,7 +224,7 @@ async def _take_turn(
     finished = False
     try:
         context = ReadContext(
-            awaiting=snapshot.memory.awaiting or None,
+            awaiting=_asked_for(snapshot),
             language=snapshot.language,
             facts=_public_facts(snapshot),
             history=snapshot.history,
@@ -250,6 +250,15 @@ async def _take_turn(
     finally:
         if not finished:
             await _release(snapshot.conversation_id)
+
+
+def _asked_for(snapshot: Snapshot) -> str | None:
+    """What the last question was about. The opener of an address case asks for the address."""
+    memory = snapshot.memory
+    fresh = not (memory.awaiting or memory.topic or memory.pending or memory.done)
+    if fresh and snapshot.facts.reason == "ADDRESS_ISSUE":
+        return "address"
+    return memory.awaiting or None
 
 
 def _public_facts(snapshot: Snapshot) -> dict[str, str]:

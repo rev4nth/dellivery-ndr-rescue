@@ -80,7 +80,7 @@ CLOCK = re.compile(r"\b(\d{1,2})(?::\d\d)?\s*(am|pm|a\.m|p\.m|baje|बजे|ம
 
 # "after 6", "by 7": people say this about daytime hours, so 1 to 7 means the afternoon or evening.
 BARE_HOUR = re.compile(
-    r"\b(?:after|by|around|at|till|until|from|post|past)\s+(\d{1,2})(?::\d\d)?\b"
+    r"\b(?:after|before|by|around|at|till|until|from|post|past)\s+(\d{1,2})(?::\d\d)?\b"
     r"(?!\s*(?:days?|din|hours?|minutes?|mins?|st|nd|rd|th|[/.:-]?\d))",
     re.I,
 )

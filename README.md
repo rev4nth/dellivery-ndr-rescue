@@ -123,11 +123,11 @@ More in [ARCHITECTURE.md](ARCHITECTURE.md) and the [discovery note](docs/discove
 
 | Check | Result |
 |---|---|
-| New conversations the agent had never seen, with Gemini | 29 of 30 right |
-| The same, when Gemini does not answer | 20 of 30 right |
+| New conversations the agent had never seen, with Gemini | 19 of 20 right |
+| The same, when Gemini does not answer | 18 of 20 right |
 | Official samples | 300 of 300, but the rules were written with them open |
 | Actions the customer had not confirmed, or duplicate bookings, in that test | None |
-| Automated tests | 682 backend, 21 frontend, 31 in a real browser |
+| Automated tests | 734 backend, 21 frontend, 31 in a real browser |
 
 - The replies in the live dashboard come from test chats, not from customers.
 - The TMS does not report final delivery, so re-attempt success is shown as "Not measurable".
@@ -185,7 +185,7 @@ Main settings, all explained in `.env.example`:
 | Frontend | `cd frontend && npm test` |
 | Browser, on isolated data | `cd frontend && npm run build:e2e && npm run test:e2e` |
 | 300 official samples | `cd backend && uv run python ../evaluation/scripts/run_gold.py` |
-| 120 new conversations | `cd backend && uv run python ../evaluation/independent/run_eval.py --split all` |
+| 140 new conversations | `cd backend && uv run python ../evaluation/independent/run_eval.py --split all` |
 | Live scenarios on a throwaway sandbox account | `cd backend && uv run python ../evaluation/scripts/live_eval.py --api https://35.154.117.49` |
 
 ## Deployment
