@@ -17,6 +17,10 @@ done
 
 curl -fsS -m 10 -o /dev/null http://127.0.0.1/health || report "health check through nginx failed"
 
+# The certificate lasts about six days and renews after about four.
+echo | openssl s_client -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -checkend 129600 >/dev/null 2>&1 ||
+  report "HTTPS certificate is missing or expires within 36 hours"
+
 disk=$(df --output=pcent / | tail -n1 | tr -dc 0-9)
 [ "$disk" -lt 80 ] || report "disk is ${disk}% full"
 memory=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)

@@ -20,7 +20,7 @@ Last updated: 25 Dec 2026. Phases follow the engineering brief.
 
 | Check | Result |
 |---|---|
-| Backend tests | 591 passed |
+| Backend tests | 592 passed |
 | Gold replay, rules only, in-sample | 300 of 300 |
 | Live scenarios through the evaluation hooks | 29 of 29 on the third run (26 and 27 before fixes) |
 | Ingestion | 2,000 NDRs in about 2 min 20 s; a repeat poll added none; a worker killed mid-poll resumed without duplicates |

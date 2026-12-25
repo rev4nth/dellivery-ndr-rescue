@@ -114,3 +114,23 @@ def test_metrics_come_from_rows(api) -> None:
         api.post(f"/api/eval/conversations/{cid}/messages", json={"text": text})
     after = api.get("/api/v1/metrics", params={"source": "eval"}).json()
     assert after["totals"]["rescued"] == 1 and after["rates"]["rescued_pct_of_replied"] == 100
+
+
+def test_cors_allows_only_the_configured_console(monkeypatch) -> None:
+    monkeypatch.setenv("CORS_ORIGINS", "https://console.example")
+    get_settings.cache_clear()
+    from app.main import create_app
+
+    client = TestClient(create_app())
+    ask = {
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "x-ops-token,content-type",
+    }
+    allowed = client.options("/api/v1/cases", headers={"Origin": "https://console.example", **ask})
+    other = client.options("/api/v1/cases", headers={"Origin": "https://evil.example", **ask})
+    get_settings.cache_clear()
+
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-origin"] == "https://console.example"
+    assert "access-control-allow-credentials" not in allowed.headers
+    assert "access-control-allow-origin" not in other.headers

@@ -2,6 +2,8 @@
 
 How the pilot server is set up and how to run it. Commands marked **PC** run in Git Bash or PowerShell on the operator's computer. All others run on the server.
 
+The frontend is moving to Vercel: see [VERCEL_EC2_OPERATIONS.md](VERCEL_EC2_OPERATIONS.md).
+
 ## Server
 
 | | |
@@ -24,7 +26,7 @@ ssh -i "C:\Users\gamin\Downloads\acciojob.pem" ubuntu@35.154.117.49
 ## Architecture
 
 ```text
-Internet -> nginx :80 (:443 once a domain exists)
+Internet -> nginx :443 (:80 redirects, except /api/eval/ and /health)
               /api/, /health -> backend  127.0.0.1:8000
               everything else -> frontend 127.0.0.1:3000
 worker   -> TMS and Supabase, no port
@@ -118,7 +120,7 @@ docker compose ps
 curl -fsS http://127.0.0.1/health
 ```
 
-If `infra/nginx/` changed, copy the file again and reload nginx. Once certbot has edited the installed file, merge changes by hand instead of copying.
+If `infra/nginx/` changed, copy the file again and reload nginx. 
 
 To go back, run `git checkout <earlier commit>`, then build and start again. Return with `git checkout main`.
 
@@ -162,20 +164,7 @@ If SSH times out, your address has probably changed. Update the rule for port 22
 
 ## HTTPS
 
-Not active: a certificate needs a domain. Until then the operator token and customer details travel unencrypted, so avoid signing in from networks you do not trust, and replace the token once HTTPS works.
-
-1. Allocate an Elastic IP and associate it with the instance.
-2. Create a DNS A record for the domain with that address.
-3. In `/etc/nginx/sites-available/ndr-rescue`, change `server_name _;` to the domain and reload nginx.
-4. Request the certificate:
-
-   ```bash
-   sudo apt-get install -y certbot python3-certbot-nginx
-   sudo certbot --nginx -d <domain> --redirect
-   sudo certbot renew --dry-run
-   ```
-
-5. Set `CORS_ORIGINS=https://<domain>` in `.env`. Replace the operator token with the output of `openssl rand -hex 32`. Run `docker compose up -d --wait`.
+Active at `https://35.154.117.49` with a certificate for the IP address. See [HTTPS_SETUP.md](HTTPS_SETUP.md).
 
 ## Troubleshooting
 
