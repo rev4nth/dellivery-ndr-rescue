@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.agent.conversation.agent import Agent
 from app.agent.conversation.state import Memory, Outcome, ShipmentFacts, State
-from app.agent.conversation.texts import opener, say
+from app.agent.conversation.texts import greet, opener, say
 from app.agent.intent import CustomerIntent, IntentName
 from app.agent.intent.reader import ReadContext, read_message
 from app.agent.llm import LlmRouter, LLMUsage, get_llm
@@ -24,6 +24,7 @@ from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.integrations.tms import TmsClient
 from app.models import (
+    BrandSettings,
     Conversation,
     Customer,
     LlmCall,
@@ -35,6 +36,8 @@ from app.models import (
 )
 from app.models.base import new_uuid
 from app.repositories.jobs import JobRepository
+from app.rules.brand import DEFAULT_RULES, BrandRules
+from app.services.brands import rules_from
 from app.services.writeback import WriteResult, execute_write
 from app.workers.jobs import JobType
 
@@ -59,7 +62,9 @@ class Snapshot:
     source: str
 
 
-def facts_for(case: NdrCase, shipment: Shipment, customer: Customer) -> ShipmentFacts:
+def facts_for(
+    case: NdrCase, shipment: Shipment, customer: Customer, rules: BrandRules = DEFAULT_RULES
+) -> ShipmentFacts:
     items = [item.get("name", "") for item in shipment.items or []]
     return ShipmentFacts(
         case_id=case.id,
@@ -72,6 +77,7 @@ def facts_for(case: NdrCase, shipment: Shipment, customer: Customer) -> Shipment
         first_name=customer.display_name.split()[0] if customer.display_name.strip() else "",
         tms_status=shipment.tms_status or "NDR",
         payment_link=shipment.payment_link or "",
+        rules=rules,
     )
 
 
@@ -79,7 +85,11 @@ def facts_for(case: NdrCase, shipment: Shipment, customer: Customer) -> Shipment
 
 
 def open_conversation(
-    session: Session, case: NdrCase, shipment: Shipment, customer: Customer
+    session: Session,
+    case: NdrCase,
+    shipment: Shipment,
+    customer: Customer,
+    rules: BrandRules = DEFAULT_RULES,
 ) -> tuple[Conversation, str]:
     """Create the conversation and its first message. The caller checked eligibility."""
     facts = facts_for(case, shipment, customer)
@@ -87,6 +97,7 @@ def open_conversation(
     text = opener(
         case.reason_code,
         language,
+        rules,
         name=facts.first_name,
         brand=facts.brand,
         item=facts.item,
@@ -97,7 +108,7 @@ def open_conversation(
     conversation = Conversation(
         id=new_uuid(),
         case_id=case.id,
-        language=language or "en",
+        language=rules.reply_language(language or "en"),
         state=State.AWAITING_CUSTOMER,
         context=Memory().dump(),
         last_message_at=now,
@@ -138,12 +149,16 @@ def add_event(session: Session, case_id: str, event_type: str, detail: dict | No
 
 
 async def handle_customer_message(
-    conversation_id: str, text: str, client: TmsClient, llm: LlmRouter | None = None
+    conversation_id: str,
+    text: str,
+    client: TmsClient,
+    llm: LlmRouter | None = None,
+    channel: str = "chat",
 ) -> list[str]:
     """Return the replies after every action, including TMS write-back, has finished."""
     await _acquire(conversation_id)
     try:
-        snapshot = await run_db(lambda s: _receive(s, conversation_id, text))
+        snapshot = await run_db(lambda s: _receive(s, conversation_id, text, channel))
         if snapshot.human_takeover or snapshot.state in SILENT_STATES:
             return []
 
@@ -155,21 +170,22 @@ async def handle_customer_message(
             private=snapshot.private,
         )
         intent, usage = await read_message(llm or get_llm(), text, context)
-        language = _reply_language(snapshot.language, intent)
+        wanted = intent.language or snapshot.language
+        language = snapshot.facts.rules.reply_language(wanted)
+        if language != wanted:
+            intent.reply = ""  # the model answered in a language this brand does not use
         if snapshot.state == State.CLOSED and intent.name is IntentName.ABUSE:
             outcome = Outcome([], State.CLOSED)
         else:
             agent = _agent(snapshot, language, client)
             outcome = await agent.respond(intent)
         return await run_db(
-            lambda s: _finish(s, snapshot, language, outcome, intent=intent, usage=usage)
+            lambda s: _finish(
+                s, snapshot, language, outcome, intent=intent, usage=usage, channel=channel
+            )
         )
     finally:
         await _release(conversation_id)
-
-
-def _reply_language(current: str, intent: CustomerIntent) -> str:
-    return intent.language or current
 
 
 def _public_facts(snapshot: Snapshot) -> dict[str, str]:
@@ -248,13 +264,14 @@ async def _release(conversation_id: str) -> None:
 
 def _load(session: Session, conversation_id: str) -> tuple[Conversation, NdrCase, Snapshot]:
     row = session.execute(
-        select(Conversation, NdrCase, Shipment, Customer)
+        select(Conversation, NdrCase, Shipment, Customer, BrandSettings)
         .join(NdrCase, Conversation.case_id == NdrCase.id)
         .join(Shipment, NdrCase.shipment_id == Shipment.id)
         .join(Customer, Shipment.customer_id == Customer.id)
+        .outerjoin(BrandSettings, BrandSettings.brand == Shipment.brand)
         .where(Conversation.id == conversation_id)
     ).one()
-    conversation, case, shipment, customer = row
+    conversation, case, shipment, customer, brand = row
     recent = session.execute(
         select(Message.sender, Message.body)
         .where(Message.conversation_id == conversation_id)
@@ -270,7 +287,7 @@ def _load(session: Session, conversation_id: str) -> tuple[Conversation, NdrCase
         language=conversation.language,
         human_takeover=conversation.human_takeover,
         memory=memory,
-        facts=facts_for(case, shipment, customer),
+        facts=facts_for(case, shipment, customer, rules_from(brand)),
         history=history,
         private=private,
         source=case.source,
@@ -293,13 +310,17 @@ def _private_values(customer: Customer, shipment: Shipment, memory: Memory) -> l
     return [value for value in values if value]
 
 
-def _receive(session: Session, conversation_id: str, text: str) -> Snapshot:
+def _receive(session: Session, conversation_id: str, text: str, channel: str) -> Snapshot:
     conversation, case, snapshot = _load(session, conversation_id)
-    add_message(session, conversation, "customer", text)
-    add_event(session, case.id, "customer_replied")
+    add_message(session, conversation, "customer", text, _channel_meta(channel))
+    add_event(session, case.id, "customer_replied", _channel_meta(channel))
     if case.status in {"contacted", "ingested", "outreach_queued"}:
         case.status = "in_conversation"
     return snapshot
+
+
+def _channel_meta(channel: str) -> dict[str, str] | None:
+    return {"channel": channel} if channel != "chat" else None
 
 
 def _finish(
@@ -309,6 +330,7 @@ def _finish(
     outcome: Outcome,
     intent: CustomerIntent | None = None,
     usage: list[LLMUsage] | None = None,
+    channel: str = "chat",
 ) -> list[str]:
     conversation = session.get_one(Conversation, snapshot.conversation_id)
     case = session.get_one(NdrCase, conversation.case_id)
@@ -337,7 +359,7 @@ def _finish(
         return []
     replies = [reply for reply in outcome.replies if reply]
     for reply in replies:
-        add_message(session, conversation, "agent", reply)
+        add_message(session, conversation, "agent", reply, _channel_meta(channel))
     return replies
 
 
@@ -432,8 +454,15 @@ async def retry_pending_write(conversation_id: str, client: TmsClient) -> bool:
         await _release(conversation_id)
 
 
-def send_reminder(session: Session, conversation: Conversation, name: str, brand: str) -> None:
+def send_reminder(
+    session: Session,
+    conversation: Conversation,
+    name: str,
+    brand: str,
+    rules: BrandRules = DEFAULT_RULES,
+) -> None:
     text = say("reminder", conversation.language, name=name, brand=brand)
+    text = greet(text, conversation.language, rules.tone, name)
     conversation.reminder_sent_at = utcnow()
     add_message(session, conversation, "agent", text, {"kind": "reminder"})
     add_event(session, conversation.case_id, "reminder_sent")

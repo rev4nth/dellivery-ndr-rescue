@@ -11,6 +11,9 @@ from app.core.config import get_settings
 from app.models import BackgroundJob, Conversation, Customer, NdrCase, Shipment
 from app.models.base import new_uuid
 from app.repositories.jobs import JobRepository
+from app.rules.brand import DEFAULT_RULES
+from app.services import voice
+from app.services.brands import all_rules
 from app.services.conversations import add_event, open_conversation, send_reminder
 from app.workers.jobs import JobType
 
@@ -55,11 +58,14 @@ def run_outreach_batch(session: Session, limit: int = 100) -> int:
         )
     )
     due = utcnow() + timedelta(minutes=get_settings().reminder_after_minutes)
+    brands = all_rules(session)
     sent = 0
     for case, shipment, customer in rows:
         if shipment.opted_out or case.id in talking:
             continue
-        conversation, _ = open_conversation(session, case, shipment, customer)
+        conversation, _ = open_conversation(
+            session, case, shipment, customer, brands.get(shipment.brand, DEFAULT_RULES)
+        )
         _add_job(session, JobType.REMINDER, conversation.id, due)
         sent += 1
     _finish(jobs)
@@ -102,13 +108,16 @@ def run_reminder_batch(session: Session, limit: int = 100) -> int:
     jobs = JobRepository(session).claim(JobType.REMINDER, utcnow(), limit)
     rows = _waiting_conversations(session, jobs) if jobs else {}
     wait = timedelta(minutes=settings.reminder_after_minutes)
+    brands = all_rules(session) if jobs else {}
     sent = 0
     for job in jobs:
         conversation, _, shipment, customer = rows[job.payload["conversation_id"]]
         if _still_silent(conversation, shipment) and conversation.reminder_sent_at is None:
             if _postpone(job, conversation, wait):
                 continue
-            send_reminder(session, conversation, customer.display_name.split()[0], shipment.brand)
+            rules = brands.get(shipment.brand, DEFAULT_RULES)
+            name = customer.display_name.split()[0]
+            send_reminder(session, conversation, name, shipment.brand, rules)
             due = utcnow() + timedelta(minutes=settings.escalate_after_minutes)
             _add_job(session, JobType.ESCALATE, conversation.id, due)
             sent += 1
@@ -120,15 +129,23 @@ def run_escalation_batch(session: Session, limit: int = 100) -> int:
     jobs = JobRepository(session).claim(JobType.ESCALATE, utcnow(), limit)
     rows = _waiting_conversations(session, jobs) if jobs else {}
     wait = timedelta(minutes=get_settings().escalate_after_minutes)
+    brands = all_rules(session) if jobs else {}
     moved = 0
     for job in jobs:
         conversation, case, shipment, _ = rows[job.payload["conversation_id"]]
         if _still_silent(conversation, shipment):
             if _postpone(job, conversation, wait):
                 continue
+            called = voice.was_called(session, conversation.id)
+            if brands.get(shipment.brand, DEFAULT_RULES).voice_call and not called:
+                # Bonus step a brand can switch on: one call before the desk takes over.
+                call = voice.place(session, conversation, "Agent")
+                job.status, job.locked_at = "pending", None
+                job.run_after = call.ring_until + timedelta(minutes=1)
+                continue
             conversation.state = State.ESCALATED
             case.status, case.escalated_at = "escalated", utcnow()
-            case.escalation_reason = "no_reply_after_reminder"
+            case.escalation_reason = "no_reply_after_call" if called else "no_reply_after_reminder"
             add_event(session, case.id, "escalated", {"reason": case.escalation_reason})
             moved += 1
         _finish([job])

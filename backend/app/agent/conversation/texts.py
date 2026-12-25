@@ -5,6 +5,8 @@ Anything that states a fact, a promise or an outcome comes from here, never from
 
 from datetime import date
 
+from app.rules.brand import DEFAULT_RULES, BrandRules
+
 OPENER = {
     "CUSTOMER_NOT_REACHABLE": {
         "en": "Hi {name}, this is Dellivery about your {brand} order ({item}). Our courier came by but couldn't reach you. Would you like us to deliver it again? Tell me the day and time that suits you: morning, afternoon or evening.",
@@ -37,8 +39,80 @@ OPENER = {
         "ta": "வணக்கம் {name}, உங்கள் {brand} ஆர்டர் ({item}) குறித்து Dellivery-இலிருந்து பேசுகிறேன். கூரியர் வந்தபோது ₹{amount} பணம் தயாராக இல்லை. நீங்கள் ஆன்லைனில் செலுத்தலாம், அல்லது மீண்டும் வர நாளையும் நேரத்தையும் (காலை, மதியம், மாலை) சொல்லலாம். எது வசதி?",
     },
 }
+# For brands that do not offer online payment.
+OPENER_CASH_ONLY = {
+    "en": "Hi {name}, this is Dellivery about your {brand} order ({item}). The cash of ₹{amount} wasn't ready when our courier came. Which day and time should we come again: morning, afternoon or evening?",
+    "hi": "नमस्ते {name} जी, मैं Dellivery से आपके {brand} ऑर्डर ({item}) के बारे में बात कर रहा हूँ। जब हमारे कूरियर आए, तब ₹{amount} नकद तैयार नहीं थे। हम दोबारा किस दिन और किस समय आएँ: सुबह, दोपहर या शाम?",
+    "hinglish": "Namaste {name} ji, main Dellivery se aapke {brand} order ({item}) ke baare mein baat kar raha hoon. Jab hamara courier aaya, tab ₹{amount} cash ready nahi tha. Hum dobara kis din aur kis time aayein: subah, dopahar ya shaam?",
+    "ta": "வணக்கம் {name}, உங்கள் {brand} ஆர்டர் ({item}) குறித்து Dellivery-இலிருந்து பேசுகிறேன். எங்கள் கூரியர் வந்தபோது ₹{amount} பணம் தயாராக இல்லை. மீண்டும் எந்த நாள், எந்த நேரம் வரலாம்: காலை, மதியம் அல்லது மாலை?",
+}
 # Used when the TMS does not know the customer's language.
-LANGUAGE_HINT = "\n\nआप हिंदी में भी जवाब दे सकते हैं. நீங்கள் தமிழிலும் பதிலளிக்கலாம்."
+LANGUAGE_HINTS = {
+    "hi": "आप हिंदी में भी जवाब दे सकते हैं.",
+    "ta": "நீங்கள் தமிழிலும் பதிலளிக்கலாம்.",
+}
+# A brand's tone changes the greeting and the last line, never the facts in between.
+GREETING = {
+    "standard": {
+        "en": "Hi {name},",
+        "hi": "नमस्ते {name} जी,",
+        "hinglish": "Namaste {name} ji,",
+        "ta": "வணக்கம் {name},",
+    },
+    "friendly": {
+        "en": "Hey {name},",
+        "hi": "हैलो {name} जी,",
+        "hinglish": "Hello {name} ji,",
+        "ta": "ஹலோ {name},",
+    },
+    "formal": {
+        "en": "Dear {name},",
+        "hi": "आदरणीय {name} जी,",
+        "hinglish": "Respected {name} ji,",
+        "ta": "மதிப்பிற்குரிய {name},",
+    },
+}
+SIGN_OFF = {
+    "friendly": {
+        "en": "Happy to help!",
+        "hi": "आपकी मदद करके खुशी हुई!",
+        "hinglish": "Aapki help karke khushi hui!",
+        "ta": "உதவியதில் மகிழ்ச்சி!",
+    },
+    "formal": {
+        "en": "Thank you for your cooperation.",
+        "hi": "आपके सहयोग के लिए धन्यवाद।",
+        "hinglish": "Aapke sahyog ke liye dhanyavaad.",
+        "ta": "உங்கள் ஒத்துழைப்புக்கு நன்றி.",
+    },
+}
+# Used in place of "ask_help" when a brand has switched some actions off.
+HELP_WITH = {
+    "reattempt": {
+        "en": "a new delivery day",
+        "hi": "नया डिलीवरी दिन",
+        "hinglish": "naya delivery din",
+        "ta": "புதிய டெலிவரி நாள்",
+    },
+    "address_update": {
+        "en": "a corrected address",
+        "hi": "पता सुधारना",
+        "hinglish": "address theek karna",
+        "ta": "முகவரி திருத்தம்",
+    },
+    "prepaid": {
+        "en": "online payment",
+        "hi": "ऑनलाइन पेमेंट",
+        "hinglish": "online payment",
+        "ta": "ஆன்லைன் கட்டணம்",
+    },
+    "rto": {
+        "en": "sending the parcel back",
+        "hi": "पार्सल वापस भेजना",
+        "hinglish": "parcel wapas bhejna",
+        "ta": "பார்சலைத் திருப்பி அனுப்புதல்",
+    },
+}
 
 T: dict[str, dict[str, str]] = {
     "ask_day_slot": {
@@ -245,6 +319,36 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Dhanyavaad! Kuch change karna ho to yahin message kar dijiye.",
         "ta": "நன்றி! ஏதேனும் மாற்றம் இருந்தால் இங்கேயே செய்தி அனுப்புங்கள்.",
     },
+    "help_with": {
+        "en": "I can help with: {what}. What would you like?",
+        "hi": "मैं इनमें मदद कर सकता हूँ: {what}। आप क्या चाहेंगे?",
+        "hinglish": "Main inmein help kar sakta hoon: {what}. Aap kya chahenge?",
+        "ta": "இவற்றில் நான் உதவ முடியும்: {what}. உங்களுக்கு எது வேண்டும்?",
+    },
+    "prepaid_off": {
+        "en": "Online payment isn't available for this order, so please keep ₹{amount} in cash ready.",
+        "hi": "इस ऑर्डर के लिए ऑनलाइन पेमेंट उपलब्ध नहीं है, इसलिए कृपया ₹{amount} नकद तैयार रखिए।",
+        "hinglish": "Is order ke liye online payment available nahi hai, isliye please ₹{amount} cash ready rakhiye.",
+        "ta": "இந்த ஆர்டருக்கு ஆன்லைன் கட்டணம் இல்லை, எனவே ₹{amount} பணத்தைத் தயாராக வைத்திருங்கள்.",
+    },
+    "call_greeting": {
+        "en": "Hello, this is Dellivery calling about your {brand} order.",
+        "hi": "नमस्ते, मैं Dellivery से आपके {brand} ऑर्डर के बारे में कॉल कर रहा हूँ।",
+        "hinglish": "Namaste, main Dellivery se aapke {brand} order ke baare mein call kar raha hoon.",
+        "ta": "வணக்கம், உங்கள் {brand} ஆர்டர் குறித்து Dellivery-இலிருந்து அழைக்கிறேன்.",
+    },
+    "call_check_screen": {
+        "en": "Please check the details on your screen. Are they correct?",
+        "hi": "कृपया स्क्रीन पर दी गई जानकारी देखिए। क्या यह सही है?",
+        "hinglish": "Please screen par di gayi details dekhiye. Kya yeh sahi hain?",
+        "ta": "திரையில் உள்ள விவரங்களைப் பாருங்கள். அவை சரியா?",
+    },
+    "call_type_address": {
+        "en": "Please type the address on your screen instead of saying it.",
+        "hi": "कृपया पता बोलने के बजाय स्क्रीन पर टाइप कीजिए।",
+        "hinglish": "Please address bolne ke bajaye screen par type kijiye.",
+        "ta": "முகவரியைச் சொல்லாமல் திரையில் தட்டச்சு செய்யுங்கள்.",
+    },
     "reminder": {
         "en": "Hi {name}, a quick reminder about your {brand} parcel. Would you like us to deliver it again? Reply with a day and time, and I'll arrange it.",
         "hi": "नमस्ते {name} जी, आपके {brand} पार्सल के बारे में याद दिलाना था। क्या हम इसे दोबारा डिलीवर करें? दिन और समय बता दीजिए, मैं व्यवस्था कर दूँगा।",
@@ -288,7 +392,34 @@ def say(key: str, language: str, **values: object) -> str:
     return T[key][lang(language)].format(**values)
 
 
-def opener(reason: str, language: str | None, **values: object) -> str:
+def greet(text: str, language: str, tone: str, name: str) -> str:
+    """Swap the greeting at the start of a message for the one in the brand's tone."""
+    usual = GREETING["standard"][lang(language)].format(name=name)
+    if tone not in GREETING or not text.startswith(usual):
+        return text
+    return GREETING[tone][lang(language)].format(name=name) + text.removeprefix(usual)
+
+
+def sign_off(tone: str, language: str) -> str:
+    return SIGN_OFF.get(tone, {}).get(lang(language), "")
+
+
+def help_text(actions: tuple[str, ...], language: str) -> str:
+    if len(actions) == len(HELP_WITH):
+        return say("ask_help", language)
+    what = ", ".join(HELP_WITH[action][lang(language)] for action in actions)
+    return say("help_with", language, what=what)
+
+
+def opener(
+    reason: str, language: str | None, rules: BrandRules = DEFAULT_RULES, **values: object
+) -> str:
+    chosen = lang(rules.reply_language(language or "en"))
     template = OPENER.get(reason, OPENER["CUSTOMER_NOT_REACHABLE"])
-    text = template[lang(language or "en")].format(**values)
-    return text if language else text + LANGUAGE_HINT
+    if reason == "COD_NOT_READY" and not rules.allows("prepaid"):
+        template = OPENER_CASH_ONLY
+    text = greet(template[chosen].format(**values), chosen, rules.tone, str(values["name"]))
+    if language:
+        return text
+    hints = [LANGUAGE_HINTS[x] for x in LANGUAGE_HINTS if x in rules.languages and x != chosen]
+    return text + "\n\n" + " ".join(hints) if hints else text

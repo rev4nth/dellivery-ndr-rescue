@@ -12,6 +12,7 @@ AI-assisted recovery of failed cash-on-delivery deliveries. The platform polls N
 - The backend checks dates, slots, pincodes and consent, asks for a yes, then writes to the TMS.
 - Each write stores its idempotency key first and is confirmed by reading the shipment back.
 - After one unanswered reminder, the case goes to the desk. An operator can take over any conversation.
+- Each brand can set its tone, allowed actions, languages and an optional voice call.
 
 Details: `ARCHITECTURE.md`, `docs/architecture/` and `docs/decisions/architecture-decisions.md`. Requirements: `REQUIREMENT.md`.
 

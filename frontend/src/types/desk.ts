@@ -37,6 +37,7 @@ export type ChatMessage = {
   sender: "agent" | "customer" | "human";
   text: string;
   at: string;
+  voice?: boolean;
 };
 
 export type CaseDetail = CaseRow & {
@@ -125,4 +126,19 @@ export type CustomerChat = {
   with_person: boolean;
   read_only: boolean;
   messages: ChatMessage[];
+  call?: { id: string; status: "ringing" | "answered" } | null;
+  must_type?: boolean;
+  /** Only after a voice turn: the text to read aloud, without links or addresses. */
+  speak?: string;
+};
+
+export type BrandSettings = {
+  brand: string;
+  cases: number;
+  tone: string;
+  actions: string[];
+  languages: string[];
+  voice_call: boolean;
+  changed_by: string | null;
+  changed_at: string | null;
 };

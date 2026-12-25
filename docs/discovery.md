@@ -57,14 +57,14 @@ About 18% of cash-on-delivery (COD) orders fail on the first attempt. The desk r
 - Poll the NDR feed and message every customer on a web chat in English, Hindi, Hinglish or Tamil.
 - New slot, corrected address, prepaid link, confirmed return and opt-out, each confirmed by the customer where it changes the order, and each written to the TMS once.
 - One reminder, then the desk.
-- Console with filters, conversations, takeover, timeline and metrics.
+- Console with filters, conversations, takeover, timeline, metrics and settings per brand.
 
 **Not in the pilot, and why**
 
 - WhatsApp Business: approval takes longer than five days. The web chat proves the flow, and the channel can be swapped later.
 - TMS webhook: Karan said it drops events, so polling is needed anyway.
 - Refunds and discounts: the agent says it cannot promise them and returns to the delivery.
-- Choosing which brands or customers deserve a rescue: every case gets the same treatment.
+- Phone calls to customers: the voice call rings in the web chat. Real calls need a telephony provider and consent.
 - Login per operator: one shared token is enough for a pilot, but not for a rollout.
 
 ## Risks

@@ -1,0 +1,171 @@
+"""Voice calls inside the customer's web chat.
+
+The browser turns speech into text and text into speech. Every spoken turn runs through the same
+engine as a typed one, so consent, validation, STOP and write-back do not differ. Addresses are
+never read out or asked for by voice, because a browser may use an online speech service.
+"""
+
+import re
+from datetime import timedelta
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.agent.conversation.agent import Agent
+from app.agent.conversation.state import Memory, State
+from app.agent.conversation.texts import say
+from app.core.clock import aware, utcnow
+from app.core.config import get_settings
+from app.core.errors import AppError
+from app.models import Conversation, NdrCase, Shipment, VoiceCall
+from app.services import conversations as engine
+
+ADDRESS_FIELDS = {"line1", "landmark", "pincode"}
+NO_CALL_STATES = {State.OPTED_OUT, State.RTO_CONFIRMED}
+MAX_CALL = timedelta(minutes=15)
+
+
+def was_called(session: Session, conversation_id: str) -> bool:
+    statement = select(VoiceCall.id).where(VoiceCall.conversation_id == conversation_id).limit(1)
+    return session.scalar(statement) is not None
+
+
+def place(session: Session, conversation: Conversation, actor: str) -> VoiceCall:
+    call = VoiceCall(
+        conversation_id=conversation.id,
+        status="ringing",
+        requested_by=actor,
+        ring_until=utcnow() + timedelta(minutes=get_settings().voice_ring_minutes),
+    )
+    session.add(call)
+    engine.add_event(session, conversation.case_id, "call_started", {"actor": actor})
+    return call
+
+
+def request(session: Session, conversation_id: str, actor: str) -> None:
+    """A desk operator asks the agent to call."""
+    row = session.execute(
+        select(Conversation, NdrCase, Shipment)
+        .join(NdrCase, Conversation.case_id == NdrCase.id)
+        .join(Shipment, NdrCase.shipment_id == Shipment.id)
+        .where(Conversation.id == conversation_id)
+        .with_for_update(of=Conversation)
+    ).one_or_none()
+    if row is None:
+        raise AppError("NOT_FOUND", "No such conversation", 404)
+    conversation, case, shipment = row
+    if shipment.opted_out or conversation.state in NO_CALL_STATES:
+        raise AppError("NOT_CALLABLE", "This customer must not be called", 409)
+    if case.source != "pilot":
+        raise AppError("READ_ONLY", "Evaluation conversations cannot be called", 409)
+    if conversation.human_takeover:
+        raise AppError("TAKEN_OVER", "Return the conversation to the agent first", 409)
+    if active(session, conversation_id):
+        raise AppError("ALREADY_CALLING", "A call is already in progress", 409)
+    place(session, conversation, actor)
+
+
+def active(session: Session, conversation_id: str, lock: bool = False) -> VoiceCall | None:
+    statement = (
+        select(VoiceCall)
+        .where(
+            VoiceCall.conversation_id == conversation_id,
+            VoiceCall.status.in_(("ringing", "answered")),
+        )
+        .order_by(VoiceCall.created_at.desc())
+        .limit(1)
+    )
+    call = session.scalar(statement.with_for_update() if lock else statement)
+    return None if call is None or _is_stale(call) else call
+
+
+def _is_stale(call: VoiceCall) -> bool:
+    if call.status == "ringing":
+        return aware(call.ring_until) <= utcnow()
+    return call.answered_at is None or aware(call.answered_at) + MAX_CALL <= utcnow()
+
+
+def view(session: Session, conversation_id: str) -> dict[str, Any] | None:
+    call = active(session, conversation_id)
+    return call and {"id": call.id, "status": call.status}
+
+
+def answer(session: Session, conversation_id: str, language: str | None = None) -> str:
+    """Pick up. Returns the first thing the agent says, in the language chosen for the call."""
+    call = active(session, conversation_id, lock=True)
+    if call is None or call.status != "ringing":
+        raise AppError("NO_CALL", "This call has ended", 409)
+    conversation, case, snapshot = engine._load(session, conversation_id)
+    if snapshot.human_takeover or conversation.state in NO_CALL_STATES:
+        raise AppError("NO_CALL", "This call has ended", 409)
+    call.status, call.answered_at = "answered", utcnow()
+    if language:
+        conversation.language = snapshot.facts.rules.reply_language(language)
+    language = conversation.language
+    engine.add_event(session, case.id, "call_answered")
+
+    async def unused(*_: object) -> None:
+        raise RuntimeError("answering a call must not write")
+
+    agent = Agent(snapshot.facts, snapshot.memory, language, unused, unused)
+    greeting = say("call_greeting", language, brand=snapshot.facts.brand)
+    text = f"{greeting} {agent.current_question()}"
+    engine.add_message(session, conversation, "agent", text, {"channel": "voice"})
+    session.flush()
+    return spoken(session, conversation_id, [text], greeting)
+
+
+def hang_up(session: Session, conversation_id: str) -> None:
+    call = active(session, conversation_id, lock=True)
+    if call is None:
+        return
+    case_id = session.get_one(Conversation, conversation_id).case_id
+    _end(session, call, case_id, "declined" if call.status == "ringing" else "completed")
+
+
+def _end(session: Session, call: VoiceCall, case_id: str, status: str) -> None:
+    call.status, call.ended_at = status, utcnow()
+    engine.add_event(session, case_id, f"call_{status}")
+
+
+def close_stale_calls(session: Session) -> None:
+    """Calls nobody picked up, and calls whose page was closed."""
+    rows = session.execute(
+        select(VoiceCall, Conversation.case_id)
+        .join(Conversation, VoiceCall.conversation_id == Conversation.id)
+        .where(VoiceCall.status.in_(("ringing", "answered")))
+        .with_for_update(of=VoiceCall, skip_locked=True)
+    ).all()
+    for call, case_id in rows:
+        if _is_stale(call):
+            _end(session, call, case_id, "missed" if call.status == "ringing" else "completed")
+
+
+def must_type(session: Session, conversation_id: str) -> bool:
+    """True while the agent waits for an address, which must not be spoken."""
+    row = session.execute(
+        select(Conversation.context, NdrCase.reason_code)
+        .join(NdrCase, Conversation.case_id == NdrCase.id)
+        .where(Conversation.id == conversation_id)
+    ).one()
+    memory = Memory.load(row.context)
+    if memory.awaiting in ADDRESS_FIELDS:
+        return True
+    fresh = not (memory.done or memory.pending or memory.awaiting or memory.topic)
+    return fresh and row.reason_code == "ADDRESS_ISSUE"
+
+
+def spoken(session: Session, conversation_id: str, replies: list[str], intro: str = "") -> str:
+    """What the browser reads aloud: the reply without links and without any address."""
+    if not replies:
+        return ""
+    conversation = session.get_one(Conversation, conversation_id)
+    language = conversation.language
+    if must_type(session, conversation_id):
+        return f"{intro} {say('call_type_address', language)}".strip()
+    pending = Memory.load(conversation.context).pending
+    if any(step["type"] == "address_update" for step in pending):
+        return f"{intro} {say('call_check_screen', language)}".strip()
+    text = re.sub(r"https?://\S+", "", " ".join(replies))
+    return " ".join(text.split())

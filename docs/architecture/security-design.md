@@ -54,6 +54,13 @@ The TMS key sent with an evaluation request is kept only in the memory of the AP
 - The browser keeps the token in session storage, so it is gone when the tab closes.
 - A customer chat link is protected only by its random conversation id.
 
+## Voice calls
+
+- The call rings in the customer's web chat. No phone number is dialled and no audio reaches our servers.
+- The customer's browser turns speech into text. Chrome may do this online, so the page asks customers not to say an address or phone number. On-device recognition is used when the browser offers it.
+- While the agent needs an address, the microphone stays off and the customer types. Addresses and links are never read aloud.
+- Spoken turns go through the same consent, validation and STOP rules as typed ones.
+
 ## Known limits
 
 - Redaction uses rules. An address written in an unusual way could pass through, which would then reach Gemini. The stored name, phone and address of the customer are also removed by exact match. Gemini receives the redacted message, recent redacted turns and basic order facts.

@@ -1,12 +1,13 @@
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from app.core.database import run_db
-from app.services import desk, metrics
+from app.rules.brand import ACTIONS, LANGUAGES, BrandRules, in_order
+from app.services import brands, desk, metrics, voice
 
 router = APIRouter()
 
@@ -20,6 +21,14 @@ class Operator(BaseModel):
 
 class ManualMessage(Operator):
     text: str = Field(min_length=1, max_length=2000)
+
+
+class BrandChange(Operator):
+    brand: str = Field(min_length=1, max_length=120)
+    tone: Literal["standard", "friendly", "formal"]
+    actions: list[Literal["reattempt", "address_update", "prepaid", "rto"]] = Field(min_length=1)
+    languages: list[Literal["en", "hi", "hinglish", "ta"]] = Field(min_length=1)
+    voice_call: bool
 
 
 @router.get("/cases")
@@ -70,3 +79,24 @@ async def release(conversation_id: UUID, body: Operator) -> None:
 @router.post("/conversations/{conversation_id}/messages", status_code=204)
 async def manual_message(conversation_id: UUID, body: ManualMessage) -> None:
     await run_db(lambda s: desk.send_manual(s, str(conversation_id), body.actor, body.text))
+
+
+@router.post("/conversations/{conversation_id}/call", status_code=204)
+async def call(conversation_id: UUID, body: Operator) -> None:
+    await run_db(lambda s: voice.request(s, str(conversation_id), body.actor))
+
+
+@router.get("/brands")
+async def list_brands() -> list[dict[str, Any]]:
+    return await run_db(brands.list_brands)
+
+
+@router.post("/brands", status_code=204)
+async def save_brand(body: BrandChange) -> None:
+    rules = BrandRules(
+        tone=body.tone,
+        actions=in_order(body.actions, ACTIONS),
+        languages=in_order(body.languages, LANGUAGES),
+        voice_call=body.voice_call,
+    )
+    await run_db(lambda s: brands.save(s, body.brand, rules, body.actor))

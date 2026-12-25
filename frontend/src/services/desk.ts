@@ -1,5 +1,12 @@
 import { apiGet, apiPost } from "@/services/api-client";
-import type { CaseDetail, CasePage, CustomerChat, Metrics, WorkerStatus } from "@/types/desk";
+import type {
+  BrandSettings,
+  CaseDetail,
+  CasePage,
+  CustomerChat,
+  Metrics,
+  WorkerStatus,
+} from "@/types/desk";
 
 export type Source = "pilot" | "eval";
 export type CaseFilters = Partial<
@@ -40,6 +47,18 @@ export const release = (id: string, actor: string) =>
 export const sendManual = (id: string, actor: string, text: string) =>
   apiPost<void>(`${conversation(id)}/messages`, { actor, text });
 
+export const callCustomer = (id: string, actor: string) =>
+  apiPost<void>(`${conversation(id)}/call`, { actor });
+
+export const fetchBrands = () => apiGet<BrandSettings[]>("/api/v1/brands");
+export const saveBrand = (
+  change: Pick<BrandSettings, "brand" | "tone" | "actions" | "languages" | "voice_call">,
+  actor: string,
+) => apiPost<void>("/api/v1/brands", { ...change, actor });
+
 export const fetchChat = (id: string) => apiGet<CustomerChat>(`/api/chat/${id}`);
-export const sendChat = (id: string, text: string) =>
-  apiPost<CustomerChat>(`/api/chat/${id}/messages`, { text });
+export const sendChat = (id: string, text: string, voice = false) =>
+  apiPost<CustomerChat>(`/api/chat/${id}/messages`, { text, voice });
+export const answerCall = (id: string, language: string) =>
+  apiPost<CustomerChat>(`/api/chat/${id}/call/answer`, { language });
+export const endCall = (id: string) => apiPost<void>(`/api/chat/${id}/call/end`, {});

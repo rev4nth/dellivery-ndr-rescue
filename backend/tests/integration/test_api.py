@@ -134,3 +134,21 @@ def test_cors_allows_only_the_configured_console(monkeypatch) -> None:
     assert allowed.headers["access-control-allow-origin"] == "https://console.example"
     assert "access-control-allow-credentials" not in allowed.headers
     assert "access-control-allow-origin" not in other.headers
+
+
+def test_brand_settings_need_a_token_and_are_validated(api) -> None:
+    api.post("/api/eval/conversations", json=START)
+    change = {
+        "actor": "Fatima",
+        "brand": "Nobody",
+        "tone": "formal",
+        "actions": ["rto"],
+        "languages": ["en"],
+        "voice_call": True,
+    }
+    desk = {"X-Ops-Token": "desk"}
+    assert api.get("/api/v1/brands").status_code == 401
+    assert api.post("/api/v1/brands", json=change).status_code == 401
+    assert api.post("/api/v1/brands", json=change, headers=desk).status_code == 404
+    for bad in ({"actions": []}, {"tone": "rude"}, {"languages": ["fr"]}):
+        assert api.post("/api/v1/brands", json={**change, **bad}, headers=desk).status_code == 422

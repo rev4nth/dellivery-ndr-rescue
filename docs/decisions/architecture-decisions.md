@@ -67,3 +67,15 @@
 **Decision:** A case is rescued when the TMS confirms a new slot, a corrected address or a switch to prepaid.  
 **Why:** The TMS does not report the final delivery.  
 **Consequence:** Re-attempt success is shown as not measurable instead of being estimated.
+
+## ADR-013 — Brand settings cannot switch off safety
+
+**Decision:** A brand can set tone, allowed actions, reply languages and the voice call. STOP, the ban on promises, consent and date and pincode checks are not settings.  
+**Why:** They protect the customer and Dellivery, not one brand.  
+**Consequence:** Settings are checked again just before each TMS write, so a change made during a conversation takes effect at once. A blocked action goes to the desk.
+
+## ADR-014 — Voice calls in the web chat
+
+**Decision:** The voice call uses the browser's microphone and speech features and the existing conversation engine.  
+**Why:** It needs no telephony account, and the numbers in the pilot pack may belong to real people, so they must not be dialled.  
+**Consequence:** It reaches only customers who have the chat open. A telephony provider could later use the same engine. The automatic call is off by default, because the client asked for one reminder and no spam.

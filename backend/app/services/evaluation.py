@@ -10,7 +10,8 @@ from app.core.database import run_db
 from app.core.errors import AppError
 from app.integrations.tms import TmsRejected, TmsUnavailable
 from app.integrations.tms.registry import client_for_key
-from app.models import Conversation, Customer, NdrCase, Shipment
+from app.models import BrandSettings, Conversation, Customer, NdrCase, Shipment
+from app.services.brands import rules_from
 from app.services.conversations import handle_customer_message, open_conversation
 from app.services.ingestion import store_events
 from app.services.writeback import apply_shipment_state
@@ -49,7 +50,9 @@ async def start(awb: str, api_key: str) -> tuple[str, list[str]]:
             .values(is_current=False)
         )
         case.resolution = case.resolved_at = case.escalated_at = case.escalation_reason = None
-        conversation, text = open_conversation(session, case, row, customer)
+        conversation, text = open_conversation(
+            session, case, row, customer, rules_from(session.get(BrandSettings, row.brand))
+        )
         return conversation.id, [text]
 
     conversation_id, messages = await run_db(create)

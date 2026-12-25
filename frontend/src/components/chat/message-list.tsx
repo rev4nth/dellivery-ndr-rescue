@@ -56,6 +56,7 @@ export function MessageList({
               <Linked text={message.text} />
               <span className="mt-1 block text-xs text-muted-foreground">
                 {name ? `${name}, ` : ""}
+                {message.voice ? "on the call, " : ""}
                 {clock(message.at)}
               </span>
             </div>

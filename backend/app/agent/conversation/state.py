@@ -2,6 +2,8 @@ from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from app.rules.brand import DEFAULT_RULES, BrandRules
+
 
 class State(StrEnum):
     OUTREACH_PENDING = "outreach_pending"
@@ -52,6 +54,7 @@ class ShipmentFacts:
     first_name: str
     tms_status: str = "NDR"
     payment_link: str = ""
+    rules: BrandRules = DEFAULT_RULES
 
 
 @dataclass

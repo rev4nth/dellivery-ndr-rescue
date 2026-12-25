@@ -141,6 +141,35 @@ class Conversation(TimestampMixin, Base):
     takeovers: Mapped[list["Takeover"]] = relationship(back_populates="conversation")
 
 
+class VoiceCall(TimestampMixin, Base):
+    """A call that rings in the customer's web chat. No phone number is dialled."""
+
+    __tablename__ = "voice_calls"
+    __table_args__ = (Index("ix_voice_calls_conversation_id", "conversation_id"),)
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_uuid)
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), nullable=False)
+    # ringing, answered, completed, missed, declined
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="ringing")
+    requested_by: Mapped[str] = mapped_column(String(120), nullable=False)
+    ring_until: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BrandSettings(TimestampMixin, Base):
+    """What a brand changed from the defaults. A brand without a row uses the defaults."""
+
+    __tablename__ = "brand_settings"
+
+    brand: Mapped[str] = mapped_column(String(120), primary_key=True)
+    tone: Mapped[str] = mapped_column(String(20), nullable=False)
+    actions: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+    languages: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+    voice_call: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    updated_by: Mapped[str] = mapped_column(String(120), nullable=False)
+
+
 class Message(Base):
     __tablename__ = "messages"
     __table_args__ = (Index("ix_messages_conversation_created", "conversation_id", "created_at"),)

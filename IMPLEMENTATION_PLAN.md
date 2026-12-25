@@ -20,7 +20,7 @@ Last updated: 25 Dec 2026. Phases follow the engineering brief.
 
 | Check | Result |
 |---|---|
-| Backend tests | 592 passed |
+| Backend tests | 610 passed |
 | Gold replay, rules only, in-sample | 300 of 300 |
 | Live scenarios through the evaluation hooks | 29 of 29 on the third run (26 and 27 before fixes) |
 | Ingestion | 2,000 NDRs in about 2 min 20 s; a repeat poll added none; a worker killed mid-poll resumed without duplicates |
@@ -39,6 +39,11 @@ Last updated: 25 Dec 2026. Phases follow the engineering brief.
 - Same-day slots close at 12:00, 16:00 and 20:00 IST.
 - The city of a corrected address is taken from the pincode when the customer does not give it.
 
-## Not started
+## Good to have and bonus
 
-Voice outreach and brand-specific tone. Both are bonus items.
+| Item | Status |
+|---|---|
+| Gold evaluation and cost per rescue | Done |
+| Settings per brand | Done |
+| Pincode check, replies in Hindi and Tamil script | Done |
+| Voice call | Done in the web chat. Real phone calls need a telephony provider |

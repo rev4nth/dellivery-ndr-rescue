@@ -3,7 +3,7 @@
 **Engine:** Supabase PostgreSQL  
 **Access:** SQLAlchemy 2.x through `DATABASE_URL`  
 **Migrations:** Alembic  
-**Applied migrations:** `068612192a04` (foundation), `2a7c51e0b9d4` (rescue workflow)
+**Applied migrations:** `068612192a04` (foundation), `2a7c51e0b9d4` (rescue workflow), `5d1f8a37c2be` (brand settings and voice calls)
 
 Sensitive customer fields stay in operational tables because the desk and TMS workflow need them. They are masked before LLM calls and omitted from routine logs.
 
@@ -251,6 +251,13 @@ Unique: `(shipment_id)`.
 | `background_jobs` | `dedupe_key` | A job cannot be queued twice |
 | `sync_checkpoints` | new table | A restarted worker continues from the last page |
 | `llm_calls` | new table | Token use for the cost estimate. No prompt text is stored |
+
+## Added by `5d1f8a37c2be`
+
+| Table | Purpose |
+|---|---|
+| `brand_settings` | Tone, allowed actions, reply languages and the voice call switch. A brand without a row uses the defaults |
+| `voice_calls` | One row per call: ringing, answered, completed, missed or declined. No audio is stored |
 
 ## Duplicate prevention and idempotency
 

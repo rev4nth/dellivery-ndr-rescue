@@ -2,6 +2,7 @@ from app.models.base import Base
 from app.models.entities import (
     Action,
     BackgroundJob,
+    BrandSettings,
     Conversation,
     Customer,
     LlmCall,
@@ -12,12 +13,14 @@ from app.models.entities import (
     SyncCheckpoint,
     Takeover,
     TimelineEvent,
+    VoiceCall,
 )
 
 __all__ = [
     "Action",
     "BackgroundJob",
     "Base",
+    "BrandSettings",
     "Conversation",
     "Customer",
     "LlmCall",
@@ -28,4 +31,5 @@ __all__ = [
     "SyncCheckpoint",
     "Takeover",
     "TimelineEvent",
+    "VoiceCall",
 ]

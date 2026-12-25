@@ -28,7 +28,14 @@ export const ACTIONS: Record<string, string> = {
   rto: "Return to origin",
   opt_out: "Opt-out",
 };
+export const TONES: Record<string, string> = {
+  standard: "Standard",
+  friendly: "Friendly",
+  formal: "Formal",
+};
 export const ESCALATIONS: Record<string, string> = {
+  no_reply_after_call: "No reply after the reminder and a call",
+  not_allowed_for_brand: "Not allowed by the brand's settings",
   no_reply_after_reminder: "No reply after the reminder",
   customer_asked_for_person: "Customer asked for a person",
   not_understood: "Agent could not understand",
@@ -52,6 +59,11 @@ const EVENTS: Record<string, string> = {
   takeover_started: "Desk took over",
   takeover_ended: "Returned to the agent",
   manual_message: "Desk message sent",
+  call_started: "Voice call placed",
+  call_answered: "Call answered",
+  call_completed: "Call ended",
+  call_missed: "Call not answered",
+  call_declined: "Call declined",
   ai_reply_suppressed: "Agent reply held back",
 };
 
@@ -81,11 +93,14 @@ export function eventDetail(type: string, detail: Record<string, unknown>): stri
       return `${label(ACTIONS, text("action"))}: ${detail.ok ? "allowed" : "not allowed"}`;
     case "escalated":
       return escalation(text("reason"));
+    case "customer_replied":
+      return text("channel") === "voice" ? "On the call" : "";
     case "case_closed":
       return label(ACTIONS, text("resolution"));
     case "takeover_started":
     case "takeover_ended":
     case "manual_message":
+    case "call_started":
       return text("actor");
     default:
       return [label(ACTIONS, text("action")), text("note")].filter(Boolean).join(": ");

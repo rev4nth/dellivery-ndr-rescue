@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Phone } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { MessageList } from "@/components/chat/message-list";
@@ -21,7 +21,7 @@ import {
   rupees,
   when,
 } from "@/lib/format";
-import { fetchCase, release, sendManual, takeOver } from "@/services/desk";
+import { callCustomer, fetchCase, release, sendManual, takeOver } from "@/services/desk";
 import type { CaseDetail } from "@/types/desk";
 
 export function CaseWorkspace({ caseId }: { caseId: string }) {
@@ -152,6 +152,16 @@ function ChatPanel({ detail, refresh }: { detail: CaseDetail; refresh: () => Pro
               >
                 Take over
               </Button>
+              {detail.status === "rto_confirmed" ? null : (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void run(() => callCustomer(chat.id, operator))}
+                >
+                  <Phone aria-hidden /> Have the agent call
+                </Button>
+              )}
               <p className="text-sm text-muted-foreground">
                 The agent stops replying while you are in control.
               </p>

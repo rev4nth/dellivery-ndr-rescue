@@ -192,7 +192,13 @@ def case_detail(session: Session, case_id: str) -> dict[str, Any]:
 
 def messages(session: Session, conversation_id: str) -> list[dict[str, Any]]:
     return [
-        {"id": m.id, "sender": m.sender, "text": m.body, "at": m.created_at}
+        {
+            "id": m.id,
+            "sender": m.sender,
+            "text": m.body,
+            "at": m.created_at,
+            "voice": (m.meta or {}).get("channel") == "voice",
+        }
         for m in session.scalars(
             select(Message)
             .where(Message.conversation_id == conversation_id)

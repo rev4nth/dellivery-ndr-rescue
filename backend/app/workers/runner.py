@@ -18,6 +18,7 @@ from app.repositories.jobs import JobRepository
 from app.services.conversations import retry_pending_write
 from app.services.ingestion import poll_open_ndrs
 from app.services.outreach import run_escalation_batch, run_outreach_batch, run_reminder_batch
+from app.services.voice import close_stale_calls
 from app.workers.jobs import JobType
 
 logger = get_logger("app.worker")
@@ -49,6 +50,7 @@ async def job_loop(client: TmsClient) -> None:
                 logger.error("%s failed: %s", step.__name__, type(exc).__name__)
         try:
             await run_db(sweep_abandoned_writes)
+            await run_db(close_stale_calls)
             worked += await retry_writes(client)
         except Exception as exc:  # noqa: BLE001
             logger.error("write retry failed: %s", type(exc).__name__)

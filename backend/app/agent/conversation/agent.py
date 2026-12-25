@@ -9,7 +9,7 @@ from typing import Any
 
 from app.agent.conversation.guard import safe_reply
 from app.agent.conversation.state import Memory, Outcome, ShipmentFacts, State
-from app.agent.conversation.texts import day_name, say, slot_name
+from app.agent.conversation.texts import day_name, help_text, say, sign_off, slot_name
 from app.agent.intent import CustomerIntent, IntentName
 from app.core.clock import now_ist
 from app.integrations.tms import TmsRejected, TmsUnavailable
@@ -137,6 +137,8 @@ class Agent:
         if changed_when and "reattempt" not in wanted:
             wanted.append("reattempt")
 
+        if blocked := self._not_allowed(wanted):
+            return blocked
         memory.pending, memory.awaiting = [], ""
         steps: list[dict[str, Any]] = []
         if "address_update" in wanted:
@@ -159,6 +161,24 @@ class Agent:
             else:
                 steps.append(self._slot_step())
         return self._ask_confirmation(steps)
+
+    def _not_allowed(self, wanted: list[str]) -> Outcome | None:
+        """The brand switched this action off. Cash still works without prepaid; the desk
+        handles the rest."""
+        rules, memory = self.facts.rules, self.memory
+        blocked = [action for action in wanted if not rules.allows(action)]
+        if not blocked:
+            return None
+        memory.pending, memory.awaiting, memory.topic = [], "", ""
+        events = [("validation", {"action": blocked[0], "ok": False})]
+        if blocked == ["prepaid"] and rules.allows("reattempt"):
+            memory.awaiting = "date"
+            text = self._say("prepaid_off", amount=self.facts.amount)
+            question = self._say("ask_day_slot", options=self._options())
+            return Outcome([f"{text} {question}"], State.COLLECTING_DETAILS, events=events)
+        outcome = self._escalate("not_allowed_for_brand", self._say("handoff"))
+        outcome.events = events
+        return outcome
 
     async def _address_problem(self, fields: dict[str, str]) -> Outcome | None:
         memory = self.memory
@@ -223,6 +243,8 @@ class Agent:
     # -- confirmation ----------------------------------------------------------------------
 
     def _ask_rto(self, reason: str) -> Outcome:
+        if blocked := self._not_allowed(["rto"]):
+            return blocked
         memory = self.memory
         memory.topic, memory.refusal_reason, memory.awaiting = "rto", reason, ""
         text = {
@@ -251,11 +273,12 @@ class Agent:
             return await self._run_pending()
         if memory.awaiting or not memory.done:
             # A plain "yes" to an open question: move the conversation forward.
-            if not memory.topic and self.facts.reason == "COD_NOT_READY" and not memory.awaiting:
+            cash_problem = self.facts.reason == "COD_NOT_READY" and not memory.topic
+            if cash_problem and not memory.awaiting and self.facts.rules.allows("prepaid"):
                 return self._ask_confirmation([{"type": "prepaid", "payload": {"mode": "prepaid"}}])
             if self.facts.reason == "CUSTOMER_REFUSED" and not memory.topic:
                 # The opener asked "receive it or send it back?", so "yes" settles nothing.
-                return Outcome([self._say("ask_help")], State.COLLECTING_DETAILS)
+                return Outcome([self._help()], State.COLLECTING_DETAILS)
             if self.facts.reason == "ADDRESS_ISSUE" and "address_update" not in memory.done:
                 return self._ask("line1", "ask_address")
             return self._ask("date", "ask_day_slot", options=self._options())
@@ -270,8 +293,9 @@ class Agent:
                 memory.date = memory.slot = ""
             if "address_update" in types:
                 memory.topic = "address_update"
-            key = "ask_help" if types in (["rto"], ["prepaid"]) else "ask_change"
-            return Outcome([self._say(key)], State.COLLECTING_DETAILS)
+            simple = types in (["rto"], ["prepaid"])
+            reply = self._help() if simple else self._say("ask_change")
+            return Outcome([reply], State.COLLECTING_DETAILS)
         if memory.done:
             memory.awaiting = ""
             return Outcome([self._say("after_done")], State.RESOLVED)
@@ -280,10 +304,13 @@ class Agent:
             if self.facts.reason in {"CUSTOMER_NOT_REACHABLE", "FUTURE_DELIVERY_REQUESTED"}:
                 return self._ask_rto("not_wanted")
         memory.awaiting = ""
-        return Outcome([self._say("ask_help")], State.COLLECTING_DETAILS)
+        return Outcome([self._help()], State.COLLECTING_DETAILS)
 
     async def _run_pending(self) -> Outcome:
         memory, replies = self.memory, []
+        # Settings may have changed since the question was asked.
+        if blocked := self._not_allowed([step["type"] for step in memory.pending]):
+            return blocked
         steps, memory.pending = memory.pending, []
         for index, step in enumerate(steps):
             kind = step["type"]
@@ -302,9 +329,11 @@ class Agent:
         if kinds == ["rto"]:
             return Outcome(replies, State.RTO_CONFIRMED, "rto")
         memory.topic = ""
-        if "reattempt" not in memory.done:
+        if "reattempt" not in memory.done and self.facts.rules.allows("reattempt"):
             replies.append(self._say("offer_slot", options=self._options()))
             memory.awaiting = "date"
+        elif closing := sign_off(self.facts.rules.tone, self.language):
+            replies.append(closing)
         return Outcome(["\n\n".join(replies)], State.RESOLVED, kinds[-1])
 
     def _done_text(self, kind: str, payload: dict[str, Any], result: WriteResult) -> str:
@@ -369,7 +398,7 @@ class Agent:
         if self.facts.reason == "ADDRESS_ISSUE":
             return self._say("ask_address"), State.COLLECTING_DETAILS
         if self.facts.reason in {"COD_NOT_READY", "CUSTOMER_REFUSED"}:
-            return self._say("ask_help"), State.COLLECTING_DETAILS
+            return self._help(), State.COLLECTING_DETAILS
         return self._say("ask_day_slot", options=self._options()), State.COLLECTING_DETAILS
 
     # -- helpers ---------------------------------------------------------------------------
@@ -380,6 +409,12 @@ class Agent:
 
     def _say(self, key: str, **values: object) -> str:
         return say(key, self.language, **values)
+
+    def _help(self) -> str:
+        return help_text(self.facts.rules.actions, self.language)
+
+    def current_question(self) -> str:
+        return self._current_question()[0]
 
     def _day(self, day: date) -> str:
         return day_name(day, self.language)

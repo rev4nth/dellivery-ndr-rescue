@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Inbox, LayoutDashboard, PackageSearch } from "lucide-react";
+import { BarChart3, Inbox, LayoutDashboard, PackageSearch, SlidersHorizontal } from "lucide-react";
 
 import { NAV_ITEMS } from "@/constants/navigation";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ const ICONS = {
   "/cases": PackageSearch,
   "/conversations": Inbox,
   "/analytics": BarChart3,
+  "/brands": SlidersHorizontal,
 } as const;
 
 export function Sidebar() {

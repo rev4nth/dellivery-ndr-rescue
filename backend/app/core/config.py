@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     poll_interval_seconds: int = 120
     reminder_after_minutes: int = 240
     escalate_after_minutes: int = 240
+    voice_ring_minutes: int = 5
 
     # Required outside development: the console API returns customer data.
     ops_api_token: str = ""

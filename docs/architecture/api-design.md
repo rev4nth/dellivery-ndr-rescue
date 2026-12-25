@@ -48,6 +48,9 @@ These need the `X-Ops-Token` header when `OPS_API_TOKEN` is set. In production w
 | POST | `/api/v1/conversations/{id}/takeover` | Stop the agent and take control |
 | POST | `/api/v1/conversations/{id}/release` | Return the conversation to the agent |
 | POST | `/api/v1/conversations/{id}/messages` | Desk message to the customer |
+| POST | `/api/v1/conversations/{id}/call` | Have the agent call the customer in the web chat |
+| GET | `/api/v1/brands` | Settings of every brand |
+| POST | `/api/v1/brands` | Save the settings of one brand |
 
 ## Customer chat endpoints
 
@@ -56,7 +59,9 @@ The conversation id in the link is the only credential, so these return no addre
 | Method | Path |
 |---|---|
 | GET | `/api/chat/{conversation_id}` |
-| POST | `/api/chat/{conversation_id}/messages` |
+| POST | `/api/chat/{conversation_id}/messages`, with `voice: true` for a spoken turn |
+| POST | `/api/chat/{conversation_id}/call/answer` |
+| POST | `/api/chat/{conversation_id}/call/end` |
 
 The TMS webhook receiver and an event stream were planned and are not built. Polling covers both.
 

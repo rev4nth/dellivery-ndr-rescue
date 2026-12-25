@@ -3,12 +3,14 @@
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { CallPanel } from "@/components/chat/call-panel";
 import { MessageList } from "@/components/chat/message-list";
 import { FIELD } from "@/components/desk/states";
 import { Button } from "@/components/ui/button";
 import { usePoll } from "@/hooks/use-poll";
+import { useVoiceCall } from "@/hooks/use-voice-call";
 import { fetchChat, sendChat } from "@/services/desk";
-import type { ChatMessage } from "@/types/desk";
+import type { ChatMessage, CustomerChat as Chat } from "@/types/desk";
 
 export function CustomerChat() {
   const { id } = useParams<{ id: string }>();
@@ -17,24 +19,34 @@ export function CustomerChat() {
   const [sending, setSending] = useState<ChatMessage | null>(null);
   const [problem, setProblem] = useState("");
 
+  const deliver = async (body: string, voice: boolean): Promise<Chat | null> => {
+    setSending({ id: "sending", sender: "customer", text: body, at: new Date().toISOString() });
+    setProblem("");
+    try {
+      const chat = await sendChat(id, body, voice);
+      await refresh();
+      return chat;
+    } catch (cause) {
+      if (!voice) setText(body);
+      setProblem(
+        cause instanceof Error ? cause.message : "Your message was not sent. Please try again.",
+      );
+      return null;
+    } finally {
+      setSending(null);
+    }
+  };
+  const call = useVoiceCall(id, deliver, refresh);
+  const onCall = call.phase !== "idle";
+
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const body = text.trim();
     if (!body || sending) return;
-    setSending({ id: "sending", sender: "customer", text: body, at: new Date().toISOString() });
     setText("");
-    setProblem("");
-    try {
-      await sendChat(id, body);
-      await refresh();
-    } catch (cause) {
-      setText(body);
-      setProblem(
-        cause instanceof Error ? cause.message : "Your message was not sent. Please try again.",
-      );
-    } finally {
-      setSending(null);
-    }
+    // During a call a typed answer is read back like a spoken one.
+    const chat = await deliver(body, onCall);
+    if (chat && onCall) void call.converse(chat);
   };
 
   const messages = data?.messages ?? [];
@@ -50,6 +62,24 @@ export function CustomerChat() {
           {data ? `Your ${data.brand} delivery` : "Delivery help"}
         </p>
       </header>
+      {data && (data.call || onCall) ? (
+        <CallPanel
+          key={data.call?.id ?? "call"}
+          brand={data.brand}
+          ringing={data.call?.status === "ringing"}
+          mustType={Boolean(data.must_type)}
+          phase={call.phase === "idle" && data.call?.status === "answered" ? "paused" : call.phase}
+          note={call.note}
+          startLanguage={data.language}
+          onAnswer={(language) => void call.answer(language)}
+          onLanguage={call.setLanguage}
+          onTalk={(language) => {
+            call.setLanguage(language);
+            void call.converse({ ...data, speak: "" });
+          }}
+          onEnd={() => void call.hangUp()}
+        />
+      ) : null}
       {error && !data ? (
         <p role="alert" className="flex-1 p-6 text-center text-sm">
           {error.message}
