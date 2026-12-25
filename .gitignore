@@ -46,3 +46,7 @@ evaluation/reports/*
 Thumbs.db
 .idea/
 .vscode/
+
+# Private project report, kept on this computer only
+PROJECT_REPORT.md
+project-report-images/
