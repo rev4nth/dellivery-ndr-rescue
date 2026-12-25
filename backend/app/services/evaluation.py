@@ -1,0 +1,66 @@
+"""Starts a conversation for the official evaluation hooks with the caller's TMS key."""
+
+import asyncio
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.database import run_db
+from app.core.errors import AppError
+from app.integrations.tms import TmsRejected, TmsUnavailable
+from app.integrations.tms.registry import client_for_key
+from app.models import Conversation, Customer, NdrCase, Shipment
+from app.services.conversations import handle_customer_message, open_conversation
+from app.services.ingestion import store_events
+from app.services.writeback import apply_shipment_state
+
+# Caller keys stay in memory only: they are secrets and must not be stored or logged.
+_keys: dict[str, str] = {}
+MAX_KEYS = 5000
+
+
+async def start(awb: str, api_key: str) -> tuple[str, list[str]]:
+    client = client_for_key(api_key)
+    try:
+        ndr, shipment = await asyncio.gather(client.get_ndr(awb), client.get_shipment(awb))
+    except TmsRejected as exc:
+        status = 401 if exc.status == 401 else 404
+        raise AppError(exc.code or "TMS_REJECTED", "The TMS rejected this request", status) from exc
+    except TmsUnavailable as exc:
+        raise AppError("TMS_UNAVAILABLE", "The TMS is not responding", 503) from exc
+    if ndr is None:
+        raise AppError("NOT_FOUND", "No NDR for this AWB", 404)
+
+    pilot = api_key == get_settings().tms_api_key
+
+    def create(session: Session) -> tuple[str, list[str]]:
+        store_events(session, [ndr], source="pilot" if pilot else "eval", outreach=False)
+        case, row, customer = session.execute(
+            select(NdrCase, Shipment, Customer)
+            .join(Shipment, NdrCase.shipment_id == Shipment.id)
+            .join(Customer, Shipment.customer_id == Customer.id)
+            .where(NdrCase.ndr_id == ndr["ndr_id"])
+        ).one()
+        apply_shipment_state(row, shipment)
+        session.execute(
+            update(Conversation)
+            .where(Conversation.case_id == case.id, Conversation.is_current)
+            .values(is_current=False)
+        )
+        case.resolution = case.resolved_at = case.escalated_at = case.escalation_reason = None
+        conversation, text = open_conversation(session, case, row, customer)
+        return conversation.id, [text]
+
+    conversation_id, messages = await run_db(create)
+    while len(_keys) >= MAX_KEYS:
+        _keys.pop(next(iter(_keys)))
+    _keys[conversation_id] = api_key
+    return conversation_id, messages
+
+
+async def deliver(conversation_id: str, text: str) -> list[str]:
+    api_key = _keys.get(conversation_id)
+    if api_key is None:
+        raise AppError("NOT_FOUND", "No active evaluation conversation with this id", 404)
+    return await handle_customer_message(conversation_id, text, client_for_key(api_key))

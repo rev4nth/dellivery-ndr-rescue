@@ -1,0 +1,116 @@
+"""HTTP contract tests on the offline database and fake TMS."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.agent.llm import LlmRouter
+from app.core import database
+from app.core.config import get_settings
+from app.services import conversations, evaluation
+from tests.support.fake_tms import FakeTms, make_ndr
+
+START = {"awb": "DLVT000000", "tms_api_key": "grader-secret"}
+
+
+@pytest.fixture
+def api(db, monkeypatch):
+    monkeypatch.setenv("EVAL_HOOKS_ENABLED", "true")
+    monkeypatch.setenv("OPS_API_TOKEN", "desk")
+    monkeypatch.setenv("DATABASE_URL", "")
+    get_settings.cache_clear()
+    fake = FakeTms([make_ndr(0), make_ndr(1)])
+    monkeypatch.setattr(evaluation, "client_for_key", lambda key: fake.client())
+    monkeypatch.setattr(conversations, "get_llm", lambda: LlmRouter(None, [], 1))
+    from app.main import create_app
+
+    with TestClient(create_app()) as client:
+        database.set_session_factory(db)  # startup cleared it because DATABASE_URL is blank
+        client.fake = fake
+        yield client
+    get_settings.cache_clear()
+
+
+def test_eval_contract_is_exact(api, caplog) -> None:
+    started = api.post("/api/eval/conversations", json=START)
+    assert started.status_code == 200
+    body = started.json()
+    assert set(body) == {"conversation_id", "messages"}
+    assert [set(m) for m in body["messages"]] == [{"text"}]
+    url = f"/api/eval/conversations/{body['conversation_id']}/messages"
+    turn = api.post(url, json={"text": "I never ordered this. Cancel it."})
+    assert set(turn.json()) == {"messages"} and set(turn.json()["messages"][0]) == {"text"}
+    api.post(url, json={"text": "Yes, correct"})
+    assert api.fake.events("DLVT000000") == ["RTO_CONFIRMED"]
+    assert "grader-secret" not in caplog.text
+
+
+def test_eval_errors(api) -> None:
+    missing = {**START, "awb": "NOPE"}
+    assert api.post("/api/eval/conversations", json=missing).status_code == 404
+    assert api.post("/api/eval/conversations/x/messages", json={"text": "a"}).status_code == 404
+
+
+def test_restarting_the_same_awb_gives_a_fresh_conversation(api) -> None:
+    ids = {
+        api.post("/api/eval/conversations", json=START).json()["conversation_id"] for _ in range(3)
+    }
+    assert len(ids) == 3
+
+
+def test_parallel_conversations_do_not_mix(api) -> None:
+    urls = []
+    for awb in ("DLVT000000", "DLVT000001"):
+        cid = api.post("/api/eval/conversations", json={**START, "awb": awb}).json()
+        urls.append(f"/api/eval/conversations/{cid['conversation_id']}/messages")
+    api.post(urls[0], json={"text": "I don't want it anymore, return it"})
+    api.post(urls[1], json={"text": "Can I pay online instead?"})
+    api.post(urls[1], json={"text": "yes"})
+    api.post(urls[0], json={"text": "yes"})
+    assert api.fake.events("DLVT000000") == ["RTO_CONFIRMED"]
+    assert api.fake.events("DLVT000001") == ["PAYMENT_LINK_SENT"]
+
+
+def test_desk_needs_token_masks_pii_and_takes_over(api) -> None:
+    cid = api.post("/api/eval/conversations", json=START).json()["conversation_id"]
+    assert api.get("/api/v1/cases").status_code == 401
+    api.headers["X-Ops-Token"] = "desk"
+    listing = api.get("/api/v1/cases", params={"source": "eval"})
+    row = listing.json()["data"][0]
+    assert row["phone"] == "******6851" and row["customer"] == "Sneha Y."
+
+    base = f"/api/v1/conversations/{cid}"
+    message = {"actor": "Fatima", "text": "Hello, this is Fatima"}
+    assert api.post(f"{base}/messages", json=message).status_code == 409
+    assert api.post(f"{base}/takeover", json={"actor": "Fatima"}).status_code == 204
+    assert api.post(f"{base}/messages", json=message).status_code == 204
+    silent = api.post(f"/api/eval/conversations/{cid}/messages", json={"text": "tomorrow morning"})
+    assert silent.json() == {"messages": []}
+    api.post(f"{base}/release", json={"actor": "Fatima"})
+    back = api.post(f"/api/eval/conversations/{cid}/messages", json={"text": "monday morning"})
+    assert back.json()["messages"]
+
+    detail = api.get(f"/api/v1/cases/{row['id']}").json()
+    kinds = [event["type"] for event in detail["timeline"]]
+    assert "takeover_started" in kinds and "takeover_ended" in kinds
+    assert [m["sender"] for m in detail["messages"]][:3] == ["agent", "human", "customer"]
+
+
+def test_desk_cannot_message_after_stop(api) -> None:
+    api.headers["X-Ops-Token"] = "desk"
+    cid = api.post("/api/eval/conversations", json=START).json()["conversation_id"]
+    api.post(f"/api/eval/conversations/{cid}/messages", json={"text": "STOP"})
+    base = f"/api/v1/conversations/{cid}"
+    api.post(f"{base}/takeover", json={"actor": "F"})
+    refused = api.post(f"{base}/messages", json={"actor": "F", "text": "hi"})
+    assert refused.json()["error"]["code"] == "OPTED_OUT"
+
+
+def test_metrics_come_from_rows(api) -> None:
+    api.headers["X-Ops-Token"] = "desk"
+    empty = api.get("/api/v1/metrics", params={"source": "eval"}).json()
+    assert empty["totals"]["cases"] == 0 and empty["cost"]["per_rescue_inr"] is None
+    cid = api.post("/api/eval/conversations", json=START).json()["conversation_id"]
+    for text in ("Can I pay online?", "yes"):
+        api.post(f"/api/eval/conversations/{cid}/messages", json={"text": text})
+    after = api.get("/api/v1/metrics", params={"source": "eval"}).json()
+    assert after["totals"]["rescued"] == 1 and after["rates"]["rescued_pct_of_replied"] == 100

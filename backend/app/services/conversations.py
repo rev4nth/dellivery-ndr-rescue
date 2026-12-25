@@ -1,0 +1,439 @@
+"""Runs one conversation turn: load, understand, decide, act, persist."""
+
+import asyncio
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any
+
+from sqlalchemy import or_, select, update
+from sqlalchemy.orm import Session
+
+from app.agent.conversation.agent import Agent
+from app.agent.conversation.state import Memory, Outcome, ShipmentFacts, State
+from app.agent.conversation.texts import opener, say
+from app.agent.intent import CustomerIntent, IntentName
+from app.agent.intent.reader import ReadContext, read_message
+from app.agent.llm import LlmRouter, LLMUsage, get_llm
+from app.agent.llm.router import cost_inr
+from app.agent.nlu.redact import redact
+from app.core.clock import utcnow
+from app.core.config import get_settings
+from app.core.database import run_db
+from app.core.errors import AppError
+from app.core.logging import get_logger
+from app.integrations.tms import TmsClient
+from app.models import (
+    Conversation,
+    Customer,
+    LlmCall,
+    Message,
+    NdrCase,
+    OptOut,
+    Shipment,
+    TimelineEvent,
+)
+from app.models.base import new_uuid
+from app.repositories.jobs import JobRepository
+from app.services.writeback import WriteResult, execute_write
+from app.workers.jobs import JobType
+
+logger = get_logger(__name__)
+
+LEASE = timedelta(seconds=120)
+LEASE_WAIT_SECONDS = 60.0
+HISTORY = 6
+SILENT_STATES = {State.OPTED_OUT}
+
+
+@dataclass
+class Snapshot:
+    conversation_id: str
+    state: str
+    language: str
+    human_takeover: bool
+    memory: Memory
+    facts: ShipmentFacts
+    history: list[str]
+    private: list[str]
+    source: str
+
+
+def facts_for(case: NdrCase, shipment: Shipment, customer: Customer) -> ShipmentFacts:
+    items = [item.get("name", "") for item in shipment.items or []]
+    return ShipmentFacts(
+        case_id=case.id,
+        awb=shipment.awb,
+        brand=shipment.brand,
+        item=", ".join(filter(None, items)) or "parcel",
+        amount=shipment.cod_amount,
+        city=shipment.city,
+        reason=case.reason_code,
+        first_name=customer.display_name.split()[0] if customer.display_name.strip() else "",
+        tms_status=shipment.tms_status or "NDR",
+        payment_link=shipment.payment_link or "",
+    )
+
+
+# -- starting a conversation ---------------------------------------------------------------
+
+
+def open_conversation(
+    session: Session, case: NdrCase, shipment: Shipment, customer: Customer
+) -> tuple[Conversation, str]:
+    """Create the conversation and its first message. The caller checked eligibility."""
+    facts = facts_for(case, shipment, customer)
+    language = customer.preferred_language
+    text = opener(
+        case.reason_code,
+        language,
+        name=facts.first_name,
+        brand=facts.brand,
+        item=facts.item,
+        amount=facts.amount,
+    )
+    now = utcnow()
+    # The id is set here, not by a flush, so a batch of openers becomes a few bulk statements.
+    conversation = Conversation(
+        id=new_uuid(),
+        case_id=case.id,
+        language=language or "en",
+        state=State.AWAITING_CUSTOMER,
+        context=Memory().dump(),
+        last_message_at=now,
+    )
+    session.add(conversation)
+    add_message(session, conversation, "agent", text)
+    case.status = "contacted"
+    case.first_contacted_at = case.first_contacted_at or now
+    add_event(session, case.id, "outreach_sent", {"language": language or "unknown"})
+    return conversation, text
+
+
+def add_message(
+    session: Session, conversation: Conversation, sender: str, body: str, meta: dict | None = None
+) -> None:
+    now = utcnow()
+    direction = "inbound" if sender == "customer" else "outbound"
+    session.add(
+        Message(
+            conversation_id=conversation.id,
+            direction=direction,
+            sender=sender,
+            body=body,
+            meta=meta,
+            created_at=now,
+        )
+    )
+    conversation.last_message_at = now
+    if sender == "customer":
+        conversation.last_customer_message_at = now
+
+
+def add_event(session: Session, case_id: str, event_type: str, detail: dict | None = None) -> None:
+    session.add(TimelineEvent(case_id=case_id, event_type=event_type, detail=detail or {}))
+
+
+# -- one customer turn ---------------------------------------------------------------------
+
+
+async def handle_customer_message(
+    conversation_id: str, text: str, client: TmsClient, llm: LlmRouter | None = None
+) -> list[str]:
+    """Return the replies after every action, including TMS write-back, has finished."""
+    await _acquire(conversation_id)
+    try:
+        snapshot = await run_db(lambda s: _receive(s, conversation_id, text))
+        if snapshot.human_takeover or snapshot.state in SILENT_STATES:
+            return []
+
+        context = ReadContext(
+            awaiting=snapshot.memory.awaiting or None,
+            language=snapshot.language,
+            facts=_public_facts(snapshot),
+            history=snapshot.history,
+            private=snapshot.private,
+        )
+        intent, usage = await read_message(llm or get_llm(), text, context)
+        language = _reply_language(snapshot.language, intent)
+        if snapshot.state == State.CLOSED and intent.name is IntentName.ABUSE:
+            outcome = Outcome([], State.CLOSED)
+        else:
+            agent = _agent(snapshot, language, client)
+            outcome = await agent.respond(intent)
+        return await run_db(
+            lambda s: _finish(s, snapshot, language, outcome, intent=intent, usage=usage)
+        )
+    finally:
+        await _release(conversation_id)
+
+
+def _reply_language(current: str, intent: CustomerIntent) -> str:
+    return intent.language or current
+
+
+def _public_facts(snapshot: Snapshot) -> dict[str, str]:
+    facts = snapshot.facts
+    return {
+        "brand": facts.brand,
+        "item": facts.item,
+        "amount due": f"{facts.amount} rupees, cash on delivery",
+        "failure reason": facts.reason,
+        "agent is waiting for": snapshot.memory.awaiting
+        or (f"yes/no on {snapshot.memory.pending[0]['type']}" if snapshot.memory.pending else "-"),
+        "already done": ", ".join(snapshot.memory.done) or "nothing",
+        "conversation language": snapshot.language,
+    }
+
+
+def _agent(snapshot: Snapshot, language: str, client: TmsClient) -> Agent:
+    facts = snapshot.facts
+
+    async def execute(kind: str, payload: dict[str, Any]) -> WriteResult:
+        if kind != "opt_out" and await run_db(
+            lambda s: s.scalar(
+                select(Conversation.human_takeover).where(
+                    Conversation.id == snapshot.conversation_id
+                )
+            )
+        ):
+            return WriteResult("failed", "TAKEN_OVER")
+        return await execute_write(client, facts.case_id, facts.awb, kind, payload)
+
+    return Agent(facts, snapshot.memory, language, execute, client.check_pincode)
+
+
+async def _acquire(conversation_id: str) -> None:
+    """Database lease: one turn at a time per conversation, across API and worker processes."""
+
+    def attempt(session: Session) -> bool | None:
+        now = utcnow()
+        taken = session.execute(
+            update(Conversation)
+            .where(
+                Conversation.id == conversation_id,
+                or_(Conversation.locked_until.is_(None), Conversation.locked_until < now),
+            )
+            .values(locked_until=now + LEASE)
+            .execution_options(synchronize_session=False)
+        ).rowcount
+        if taken:
+            return True
+        exists = session.scalar(select(Conversation.id).where(Conversation.id == conversation_id))
+        return False if exists else None
+
+    waited = 0.0
+    while True:
+        got = await run_db(attempt)
+        if got:
+            return
+        if got is None:
+            raise AppError("NOT_FOUND", "No such conversation", 404)
+        if waited >= LEASE_WAIT_SECONDS:
+            raise AppError("BUSY", "The previous message is still being processed", 409)
+        await asyncio.sleep(0.4)
+        waited += 0.4
+
+
+async def _release(conversation_id: str) -> None:
+    await run_db(
+        lambda s: s.execute(
+            update(Conversation)
+            .where(Conversation.id == conversation_id)
+            .values(locked_until=None)
+            .execution_options(synchronize_session=False)
+        )
+    )
+
+
+def _load(session: Session, conversation_id: str) -> tuple[Conversation, NdrCase, Snapshot]:
+    row = session.execute(
+        select(Conversation, NdrCase, Shipment, Customer)
+        .join(NdrCase, Conversation.case_id == NdrCase.id)
+        .join(Shipment, NdrCase.shipment_id == Shipment.id)
+        .join(Customer, Shipment.customer_id == Customer.id)
+        .where(Conversation.id == conversation_id)
+    ).one()
+    conversation, case, shipment, customer = row
+    recent = session.execute(
+        select(Message.sender, Message.body)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.created_at.desc())
+        .limit(HISTORY)
+    ).all()
+    memory = Memory.load(conversation.context)
+    private = _private_values(customer, shipment, memory)
+    history = [f"{sender}: {redact(body, private)}" for sender, body in reversed(recent)]
+    snapshot = Snapshot(
+        conversation_id=conversation.id,
+        state=conversation.state,
+        language=conversation.language,
+        human_takeover=conversation.human_takeover,
+        memory=memory,
+        facts=facts_for(case, shipment, customer),
+        history=history,
+        private=private,
+        source=case.source,
+    )
+    return conversation, case, snapshot
+
+
+def _private_values(customer: Customer, shipment: Shipment, memory: Memory) -> list[str]:
+    values: Iterable[str | None] = (
+        customer.display_name,
+        *customer.display_name.split(),
+        customer.phone_e164,
+        shipment.address_line1,
+        shipment.landmark,
+        shipment.pincode,
+        memory.address.get("line1"),
+        memory.address.get("landmark"),
+        memory.address.get("pincode"),
+    )
+    return [value for value in values if value]
+
+
+def _receive(session: Session, conversation_id: str, text: str) -> Snapshot:
+    conversation, case, snapshot = _load(session, conversation_id)
+    add_message(session, conversation, "customer", text)
+    add_event(session, case.id, "customer_replied")
+    if case.status in {"contacted", "ingested", "outreach_queued"}:
+        case.status = "in_conversation"
+    return snapshot
+
+
+def _finish(
+    session: Session,
+    snapshot: Snapshot,
+    language: str,
+    outcome: Outcome,
+    intent: CustomerIntent | None = None,
+    usage: list[LLMUsage] | None = None,
+) -> list[str]:
+    conversation = session.get_one(Conversation, snapshot.conversation_id)
+    case = session.get_one(NdrCase, conversation.case_id)
+    session.refresh(conversation, ["human_takeover"])
+    if intent is not None:
+        conversation.last_intent = intent.name
+        detail = {
+            "intent": intent.name,
+            "language": language,
+            "source": intent.source,
+            "confidence": round(intent.confidence, 2),
+        }
+        add_event(session, case.id, "intent_detected", detail)
+    for event_type, detail in outcome.events:
+        add_event(session, case.id, event_type, detail)
+    record_usage(session, conversation.id, usage or [])
+
+    conversation.language = language
+    conversation.context = snapshot.memory.dump()
+    conversation.state = outcome.state
+    _apply_outcome(session, case, snapshot, outcome)
+
+    if conversation.human_takeover:
+        # A person joined while we were thinking. Keep the facts, stay silent.
+        add_event(session, case.id, "ai_reply_suppressed", {"reason": "human_takeover"})
+        return []
+    replies = [reply for reply in outcome.replies if reply]
+    for reply in replies:
+        add_message(session, conversation, "agent", reply)
+    return replies
+
+
+def _apply_outcome(session: Session, case: NdrCase, snapshot: Snapshot, outcome: Outcome) -> None:
+    now = utcnow()
+    if outcome.escalate:
+        case.status, case.escalated_at = "escalated", now
+        case.escalation_reason = outcome.escalate
+        add_event(session, case.id, "escalated", {"reason": outcome.escalate})
+        if outcome.escalate.startswith("tms_") or outcome.state is State.OPTED_OUT:
+            _queue_retry(session, snapshot)
+    if outcome.state is State.OPTED_OUT:
+        _record_opt_out(session, case)
+    if not outcome.resolution:
+        return
+    case.resolution = outcome.resolution
+    case.resolved_at = now
+    if not outcome.escalate:
+        case.escalation_reason = None
+        case.status = {
+            State.RTO_CONFIRMED: "rto_confirmed",
+            State.OPTED_OUT: "opted_out",
+            State.CLOSED: "closed",
+        }.get(outcome.state, "resolved")
+        add_event(session, case.id, "case_closed", {"resolution": outcome.resolution})
+
+
+def _queue_retry(session: Session, snapshot: Snapshot) -> None:
+    if snapshot.source != "pilot":
+        return  # evaluation keys live only in the API process and are never stored
+    JobRepository(session).enqueue(
+        JobType.WRITE_RETRY,
+        {"conversation_id": snapshot.conversation_id},
+        utcnow() + timedelta(minutes=2),
+        dedupe_key=f"write_retry:{snapshot.conversation_id}",
+    )
+
+
+def _record_opt_out(session: Session, case: NdrCase) -> None:
+    shipment = session.get_one(Shipment, case.shipment_id)
+    shipment.opted_out = True
+    known = session.scalar(select(OptOut.id).where(OptOut.shipment_id == shipment.id))
+    if known is None:
+        session.add(
+            OptOut(
+                customer_id=shipment.customer_id, shipment_id=shipment.id, source="customer_message"
+            )
+        )
+
+
+def record_usage(session: Session, conversation_id: str, usage: list[LLMUsage]) -> None:
+    rate = get_settings().usd_inr
+    for item in usage:
+        session.add(
+            LlmCall(
+                conversation_id=conversation_id,
+                provider=item.provider,
+                model=item.model,
+                ok=item.ok,
+                prompt_tokens=item.prompt_tokens,
+                output_tokens=item.output_tokens,
+                latency_ms=item.latency_ms,
+                cost_inr=cost_inr(item, rate),
+                error=item.error,
+            )
+        )
+
+
+# -- worker entry points -------------------------------------------------------------------
+
+
+async def retry_pending_write(conversation_id: str, client: TmsClient) -> bool:
+    """Finish a write the customer already confirmed. Returns False if it is still unsettled."""
+    await _acquire(conversation_id)
+    try:
+        snapshot = await run_db(lambda s: _load(s, conversation_id)[2])
+        agent = _agent(snapshot, snapshot.language, client)
+        if snapshot.state == State.OPTED_OUT:
+            result = await agent.execute("opt_out", {})
+            outcome = Outcome([], State.OPTED_OUT, "opted_out")
+            if not result.ok:
+                return False
+        elif snapshot.memory.pending and not snapshot.human_takeover:
+            outcome = await agent._run_pending()
+            if outcome.escalate:
+                return False
+        else:
+            return True
+        await run_db(lambda s: _finish(s, snapshot, snapshot.language, outcome))
+        return True
+    finally:
+        await _release(conversation_id)
+
+
+def send_reminder(session: Session, conversation: Conversation, name: str, brand: str) -> None:
+    text = say("reminder", conversation.language, name=name, brand=brand)
+    conversation.reminder_sent_at = utcnow()
+    add_message(session, conversation, "agent", text, {"kind": "reminder"})
+    add_event(session, conversation.case_id, "reminder_sent")

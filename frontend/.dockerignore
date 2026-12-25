@@ -1,0 +1,8 @@
+node_modules
+.next
+.next-prod
+cache
+.env
+.env.*
+!.env.example
+*.tsbuildinfo

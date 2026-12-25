@@ -1,0 +1,162 @@
+"""Patterns for the four pilot languages: English, Hinglish, Hindi and Tamil.
+
+Python's \\b treats Indic vowel signs as non-word characters, so word edges are explicit.
+"""
+
+import re
+
+INDIC = "\u0900-\u097f\u0b80-\u0bff"
+_LEFT = rf"(?<![\w{INDIC}])"
+_RIGHT = rf"(?![\w{INDIC}])"
+
+
+def words(*alternatives: str) -> re.Pattern[str]:
+    """Whole-word match. Tamil alternatives may carry suffixes, so they only anchor on the left."""
+    tamil = [a for a in alternatives if re.search("[\u0b80-\u0bff]", a)]
+    other = [a for a in alternatives if a not in tamil]
+    parts = []
+    if other:
+        parts.append(rf"{_LEFT}(?:{'|'.join(other)}){_RIGHT}")
+    if tamil:
+        parts.append(rf"(?<![\u0b80-\u0bff])(?:{'|'.join(tamil)})")
+    return re.compile("|".join(parts), re.IGNORECASE)
+
+
+NEG = r"(?:nahi|nahin|nai|nhi|mat)"
+MSG = r"(?:message|messages|messaging|msg|msgs|sms|text|texting|texts|whatsapp)"
+
+OPT_OUT = words(
+    rf"stop (?:sending|{MSG}|contacting|bhejna|karo|kar do|all {MSG}|these {MSG}|the {MSG})",
+    rf"(?:don'?t|do not|never|dont) (?:ever )?(?:send|{MSG}|contact)(?: me| any| us)?",
+    r"unsubscribe",
+    r"opt(?:ing)? ?-?out",
+    r"remove my number",
+    rf"{MSG} (?:bhejna |karna )?(?:band|{NEG})(?: karo| kar do| karna| bhejo| bhejna| kijiye)?",
+    rf"{NEG} (?:bhejo|karo) {MSG}",
+    r"stop bhejna.*",
+    r"स्टॉप",
+    r"(?:मैसेज|मेसेज|संदेश)(?: भेजना| करना)? (?:बंद|मत|न)(?: करो| करें| कीजिए| भेजो| भेजें| भेजिए)?",
+    r"(?:செய்தி|மெசேஜ்|மேசேஜ்)[^\s]* (?:அனுப்ப வேண்டாம்|அனுப்பாதீர்கள்|அனுப்பாதே|நிறுத்து)",
+    r"நிறுத்துங்கள்",
+)
+BARE_STOP = re.compile(r"\W*(?:please |pls |plz )?stop(?: it| now| please| pls| this)?\W*", re.I)
+
+ABUSE = words(
+    r"idiots?|stupid|useless|morons?|fools?|bastards?|shut up|go to hell|nonsense|pathetic",
+    r"f+u+c+k\w*|shit|bullshit|asshole|worst (?:company|service|people)",
+    r"bekaa?r|pagal|bakwaa?s|chutiy\w*|madarcho\w*|b[eh]+ncho\w*|saal[ae]|kutt[ae]|harami\w*|gadh[ae]",
+    r"dimaa?g (?:mat|kharab)\w*|bhaad mein.*",
+    r"बेकार|पागल|बकवास|चुप|गधे|गधा|कुत्ते|परेशान मत|दिमाग मत|दिमाग खराब",
+    r"பயனற்ற|முட்டாள்|தொல்லை|மோசமான நிறுவனம்|லூசு",
+)
+
+COMMERCIAL = words(
+    r"discounts?|refunds?|cash ?back|coupons?|promo ?codes?|compensation|\d+ ?% off|\d+ ?percent off",
+    r"free (?:delivery|shipping)|reduce (?:the )?(?:price|amount)|less price|cheaper",
+    r"chh?oo?t|muft|kam kar(?:o| do| dijiye)|paise? wapas|paisa wapas|sasta",
+    r"छूट|डिस्काउंट|रिफंड|रिफ़ंड|कैशबैक|मुफ्त|मुफ़्त|पैसे वापस|कम कीजिए|कम करो",
+    r"தள்ளுபடி|ரீஃபண்ட்|ரீபண்ட்|கேஷ்பேக்|இலவச|பணத்தை திரும்ப|பணம் திரும்ப|விலையை குறை",
+)
+
+HUMAN = words(
+    r"(?:talk|speak|connect)(?: me)? (?:to|with) (?:a |an |the |your )?(?:human|agent|person|someone|manager|executive|representative)",
+    r"human agent|real person|customer care|agent|manager se baat.*|kisi (?:insaan|aadmi) se baat.*",
+    r"एजेंट|मैनेजर|कस्टमर केयर|किसी (?:इंसान|व्यक्ति|आदमी) से बात",
+    r"மனிதரிடம்|மேலாளர்|ஏஜென்ட்|வாடிக்கையாளர் சேவை",
+)
+
+NOT_ORDERED = words(
+    r"(?:never|didn'?t|did not|havent|haven'?t|not) order(?:ed)?(?: this| it| anything)?",
+    r"not my order|wrong person",
+    rf"order (?:hi )?{NEG} (?:kiya|kari|diya|ki)|(?:maine|humne) (?:ye |yeh )?(?:order )?(?:hi )?{NEG} (?:mangaya|kiya)",
+    r"(?:ऑर्डर|आर्डर)(?: ही)? नहीं (?:किया|की|दिया)|नहीं मंगवाया|नहीं मंगाया",
+    r"ஆர்டர் செய்யவில்லை|ஆர்டர் பண்ணல|ஆர்டர் செய்யல",
+)
+CANCEL = words(
+    r"cancel(?:led)?|return (?:it|this|the \w+|to sender)|send (?:it )?back|take (?:it )?back|refuse",
+    r"(?:don'?t|dont|do not) (?:want|need)(?: it| this)?|no longer (?:want|need)|not interested|take (?:it|this) away|get rid of it|no idea what this",
+    rf"return kar\w*|(?:zaroorat|zarurat|jarurat|jaroorat|jarurat) {NEG}|{NEG} mangta|wapas (?:le|kar|bhej)\w*|{NEG} chahiye|{NEG} lena|{NEG} lunga|{NEG} lungi",
+    r"(?:ज़रूरत|जरूरत) नहीं|रद्द|कैंसिल|कैंसल|वापस (?:ले|कर|भेज)[^\s]*|नहीं चाहिए|नहीं लेना|नहीं लूंगा",
+    r"ரத்து|கேன்சல்|திருப்பி அனுப்ப|திரும்ப எடுத்து|வேண்டாம்|தேவையில்லை",
+)
+KEEP = words(
+    rf"(?:don'?t|do not|dont|not) (?:cancel|return)|cancel (?:{NEG})(?: karo| karna)?",
+    r"(?:रद्द|कैंसिल) मत|ரத்து செய்ய வேண்டாம்|ரத்து செய்யாதீர்கள்",
+)
+
+PREPAID = words(
+    r"online|upi|pre ?-?paid|g ?pay|google pay|phone ?pe|paytm|net ?banking|(?:debit|credit) card",
+    r"payment link|pay (?:now|by card|by link|through link)|pay link|link (?:bhej|send)\w*",
+    r"फ़ोन पे|फोन पे|गूगल पे|पेटीएम|ऑनलाइन|ऑनलाईन|यूपीआई|पेमेंट लिंक|डिजिटल",
+    r"ஆன்லைன|யுபிஐ|பேமெண்ட் லிங்க்|பேமென்ட் லிங்க்",
+)
+CASH_ONLY = words(
+    rf"online {NEG}|(?:not|don'?t|cant|can'?t|cannot) (?:want to )?(?:pay )?online|cash (?:hi )?(?:dunga|dungi|de dunga|ready hai|on delivery)",
+    r"i will pay cash|pay (?:in |by )?cash|ऑनलाइन नहीं|नकद दूंगा|कैश दूंगा|ஆன்லைன் வேண்டாம்",
+)
+
+ADDRESS_WRONG = words(
+    r"(?:address|house (?:no|number)|pin ?code|landmark) (?:is |was )?(?:wrong|incorrect|missing|incomplete|changed|not correct)",
+    r"wrong (?:address|pin ?code)|incorrect address|(?:change|update|correct) (?:my |the )?address|new address|shifted|moved",
+    r"(?:address|pata|pin ?code) (?:hi )?(?:galat|badal|change|adhura|update)\w*|galat (?:address|pata)|ghar badal\w*",
+    r"(?:पता|एड्रेस|पिनकोड|पिन कोड) (?:गलत|ग़लत|बदल|अधूरा)[^\s]*|गलत पता|नया पता",
+    r"முகவரி (?:தவறு|மாற்ற|தப்பு|மாறி)|புதிய முகவரி|தவறான முகவரி",
+)
+
+WANT = words(
+    r"(?:i |we )?(?:still )?(?:want|need) (?:it|this|the (?:order|parcel|package))|deliver(?: it| again)?|re ?-?deliver|redelivery",
+    r"send it(?: again)?|come again|reschedule|chahiye|bhej (?:do|dijiye|dena)|bhejo|de do|aa jao|aa jaana|dobara",
+    r"चाहिए|भेज दीजिए|भेज दो|भेजिए|आ जाइए|दोबारा",
+    r"வேண்டும்|அனுப்புங்கள்|வாருங்கள்|மீண்டும்",
+)
+
+OFF_TOPIC = words(
+    r"cricket|match|score|ipl|weather|movie|song|joke|news|recommend|politics|who are you",
+    r"mausam|gaana|accha phone|kaun jeeta|फिल्म|मैच|क्रिकेट|मौसम|गाना",
+    r"மேட்ச்|கிரிக்கெட்|வானிலை|படம்|பாட்டு",
+)
+
+YES_TOKENS = set(
+    """yes yess yeah yep yup ya y ok okay okey k sure correct right confirm confirmed fine perfect
+    great good thanks thank you please pls go ahead do it proceed absolutely exactly that's thats
+    is this that all looks sounds
+    haan han haa ha haanji ji jee sahi hai theek thik thk bilkul kar karo do dijiye kardo sab
+    हाँ हां हा जी सही है ठीक बिल्कुल कर दीजिए दो करो कीजिए ओके यस धन्यवाद
+    ஆம் ஆமாம் ஆமா சரி சரியானது சரிதான் ஓகே உறுதி செய்யுங்கள் நன்றி
+    aama aamaam seri sari 👍 ✅ 🙏""".split()
+)
+YES_CORE = set(
+    """yes yess yeah yep yup ya y ok okay okey k sure correct right confirm confirmed fine perfect
+    proceed absolutely exactly go do
+    haan han haa ha haanji sahi theek thik thk bilkul kardo हाँ हां हा सही ठीक बिल्कुल ओके यस जी
+    ஆம் ஆமாம் ஆமா சரி சரியானது சரிதான் ஓகே உறுதி aama aamaam seri sari 👍 ✅""".split()
+)
+NO_TOKENS = set(
+    """no nope nah not n wrong incorrect that's thats it is this that correct right
+    nahi nahin nai nhi na galat hai ji sahi नहीं ना नही गलत ग़लत है जी सही
+    இல்லை இல்ல தவறு தப்பு illa illai""".split()
+)
+NO_CORE = set(
+    """no nope nah not wrong incorrect nahi nahin nai nhi na galat नहीं ना नही गलत ग़लत
+    இல்லை இல்ல தவறு தப்பு illa illai""".split()
+)
+
+HINGLISH = set(
+    """hai hain hoon tha thi nahi nahin nhi kya kaun kaise kab kahan mera meri mere main mujhe maine
+    aap tum hum kal parso aaj abhi subah shaam sham dopahar raat bhej bhejo bhejna karo karna karta
+    karti kar kardo dijiye chahiye wapas galat pata ghar ke ka ki ko se pe par mein aur toh phir
+    pehle accha theek thik sahi haan bhai bhaiya lunga lungi dunga dungi band yeh ye woh wo jao jaana
+    batao bolo kitna kitne paisa paise saamne paas peeche log mat baar jeeta missing kyun kyu liye
+    wala wali sakta sakti raha rahi gaya gayi aaya aana ayega din baad tarikh""".split()
+) - {"main", "par", "log", "band", "missing", "se", "pe"}
+ENGLISH = set(
+    """the is are was were i my me you your it this that and or to of for in on at a an please can
+    could will would want need have has had not don't do did come deliver tomorrow today day after
+    morning afternoon evening address wrong order ordered never cancel return pay online cash yes no
+    correct sorry missed call works again what why when where who how give send link now with""".split()
+)
+ROMAN_TAMIL = set(
+    """naalai nalaiku naalaiku kaalai kaalaila maalai saayangalam venum vendum vendam illa illai
+    enna eppo inga anga panunga pannunga anuppunga vaanga aama seri mugavari thappu innaiku
+    naan enaku ennoda""".split()
+)

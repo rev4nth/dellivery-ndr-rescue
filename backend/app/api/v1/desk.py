@@ -1,0 +1,72 @@
+from datetime import date
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel, Field
+
+from app.core.database import run_db
+from app.services import desk, metrics
+
+router = APIRouter()
+
+Source = Annotated[str, Query(pattern="^(pilot|eval)$")]
+Short = Annotated[str | None, Query(max_length=60)]
+
+
+class Operator(BaseModel):
+    actor: str = Field(min_length=1, max_length=120)
+
+
+class ManualMessage(Operator):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+@router.get("/cases")
+async def cases(
+    source: Source = "pilot",
+    status: Short = None,
+    state: Short = None,
+    reason: Short = None,
+    language: Short = None,
+    brand: Short = None,
+    escalated: bool | None = None,
+    replied: bool | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    q: Short = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> dict[str, Any]:
+    filters = dict(locals())
+    return await run_db(lambda s: desk.list_cases(s, **filters))
+
+
+@router.get("/cases/{case_id}")
+async def case(case_id: UUID) -> dict[str, Any]:
+    return await run_db(lambda s: desk.case_detail(s, str(case_id)))
+
+
+@router.get("/metrics")
+async def get_metrics(source: Source = "pilot") -> dict[str, Any]:
+    return await run_db(lambda s: metrics.compute(s, source))
+
+
+@router.get("/worker")
+async def worker() -> dict[str, Any]:
+    return await run_db(metrics.worker_status)
+
+
+@router.post("/conversations/{conversation_id}/takeover", status_code=204)
+async def takeover(conversation_id: UUID, body: Operator) -> None:
+    await run_db(lambda s: desk.take_over(s, str(conversation_id), body.actor))
+
+
+@router.post("/conversations/{conversation_id}/release", status_code=204)
+async def release(conversation_id: UUID, body: Operator) -> None:
+    await run_db(lambda s: desk.release(s, str(conversation_id), body.actor))
+
+
+@router.post("/conversations/{conversation_id}/messages", status_code=204)
+async def manual_message(conversation_id: UUID, body: ManualMessage) -> None:
+    await run_db(lambda s: desk.send_manual(s, str(conversation_id), body.actor, body.text))

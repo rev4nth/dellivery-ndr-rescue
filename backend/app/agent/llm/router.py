@@ -1,0 +1,67 @@
+"""Try the configured model, then the fallbacks. The agent keeps working if all of them fail."""
+
+import time
+from functools import lru_cache
+from typing import Any
+
+from app.agent.llm.base import LLMError, LLMProvider, LLMResult, LLMUsage
+from app.agent.llm.gemini import GeminiProvider
+from app.core.config import get_settings
+from app.core.logging import get_logger
+
+logger = get_logger(__name__)
+
+# USD per 1M tokens (input, output), standard paid tier, from the Gemini pricing page on
+# 25 Dec 2026. Unknown models are priced at the highest listed rate so cost is never understated.
+PRICES = {"gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.1-flash-lite": (0.25, 1.50)}
+COOLDOWN_SECONDS = 30.0
+
+
+def cost_inr(usage: LLMUsage, usd_inr: float) -> float:
+    into, out = PRICES.get(usage.model, max(PRICES.values()))
+    return (usage.prompt_tokens * into + usage.output_tokens * out) / 1_000_000 * usd_inr
+
+
+class LlmRouter:
+    def __init__(self, provider: LLMProvider | None, models: list[str], timeout: float) -> None:
+        self.provider = provider
+        self.models = list(dict.fromkeys(m for m in models if m))
+        self.timeout = timeout
+        self._skip_until: dict[str, float] = {}
+
+    async def generate_json(
+        self, system: str, prompt: str, schema: dict[str, Any]
+    ) -> tuple[LLMResult | None, list[LLMUsage]]:
+        """Return the first good answer plus a usage record for every attempt."""
+        attempts: list[LLMUsage] = []
+        if self.provider is None:
+            return None, attempts
+        for model in self.models:
+            now = time.monotonic()
+            if self._skip_until.get(model, 0) > now:
+                continue
+            try:
+                result = await self.provider.generate_json(
+                    model, system, prompt, schema, self.timeout
+                )
+                attempts.append(result.usage)
+                return result, attempts
+            except LLMError as exc:
+                pause = float("inf") if exc.retired else COOLDOWN_SECONDS
+                self._skip_until[model] = now + pause
+                logger.warning("LLM %s unavailable: %s", model, exc.code)
+                latency = int((time.monotonic() - now) * 1000)
+                attempts.append(
+                    LLMUsage(self.provider.name, model, False, latency_ms=latency, error=exc.code)
+                )
+        return None, attempts
+
+
+@lru_cache
+def get_llm() -> LlmRouter:
+    settings = get_settings()
+    provider: LLMProvider | None = None
+    if settings.llm_provider == "gemini" and settings.llm_api_key:
+        provider = GeminiProvider(settings.llm_api_key)
+    models = [settings.llm_model, *settings.llm_fallback_models.split(",")]
+    return LlmRouter(provider, [m.strip() for m in models], settings.llm_timeout_seconds)

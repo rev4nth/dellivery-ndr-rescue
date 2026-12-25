@@ -1,0 +1,123 @@
+"""Parse a corrected address locally. Addresses must never reach a third-party model."""
+
+import re
+
+from app.agent.nlu.words import INDIC
+
+ADDRESS_WORDS = re.compile(
+    r"\b(?:flat|house|plot|door|h\.? ?no|hno|makaa?n|gali|street|st|road|rd|nagar|sector|colony|lane|"
+    r"cross|apartments?|apts?|layout|block|floor|phase|building|bldg|society|tower|villa|enclave|"
+    r"vihar|extension|extn|stage|main|chowk|marg|puram|salai|theru|mohalla|residency|heights|bagh|"
+    r"ghar no|room|shop|ward|village|gaon)\b"
+    r"|मकान|गली|सड़क|नगर|सेक्टर|फ्लैट|कॉलोनी|मोहल्ला|रोड|घर नंबर|प्लॉट|अपार्टमेंट|विहार"
+    r"|தெரு|சாலை|நகர்|வீடு|வீட்டு|பிளாட்|கதவு|அடுக்கு|குடியிருப்பு",
+    re.I,
+)
+_PIN_WORD = r"(?:pin ?-?code|postal code|zip|pin|पिन ?कोड|पिन|பின்கோடு|பின் ?கோடு|அஞ்சல் குறியீடு)"
+PIN_LABELLED = re.compile(
+    rf"{_PIN_WORD}\s*(?:is|hai|no\.?|number|:|-|है|=)*\s*(\d[\d ]{{1,8}}\d)(?!\d)", re.I
+)
+PIN_BARE = re.compile(r"(?<![\d/-])(\d{3} \d{3}|\d{5,7})(?![\d/])")
+PHONE = re.compile(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)")
+
+_EDGE = r"[,.;।\n]"
+_BEFORE_WORDS = (
+    r"near(?: to| by)?|opposite(?: to)?|opp\.?|behind|beside|next to|adjacent to|in front of|"
+    r"land ?mark(?: is| hai)?|लैंडमार्क(?: है)?|லேண்ட்மார்க்|அடையாளம்"
+)
+LANDMARK_BEFORE = re.compile(rf"(?:\b|(?<=\s))(?:{_BEFORE_WORDS})\s*[:\-]?\s*([^,;।\n]+)", re.I)
+LANDMARK_AFTER = re.compile(
+    r"([^,.;।\n]+?)\s*(?:\bke (?:paas|pass|saamne|samne|peeche|piche|bagal mein|najdeek|nazdeek)\b"
+    r"|के (?:पास|सामने|पीछे|बगल में|नज़दीक|नजदीक)"
+    r"|(?:க்கு )?(?:அருகில்|பக்கத்தில்|எதிரில்|பின்னால்|அருகே)|\bpakkathil\b|\barugil\b)",
+    re.I,
+)
+LEAD_IN = re.compile(
+    r"^\W*(?:(?:(?:i|we)(?: am|'m| are)? (?:live |stay |living |staying |located )?(?:at|in|on)|yes|haan|ok|sorry|the|my|full|new|correct|right|complete|actual|it'?s|it is|is|"
+    r"address|pata|mera|meri|naya|sahi|poora|pura|hai|house no|deliver(?: it)? to|please|update|to|"
+    r"change|use|this|मेरा|नया|सही|पूरा|पता|है|हाँ|यह|एड्रेस|என்|சரியான|புதிய|முழு|முகவரி)"
+    rf"(?![\w{INDIC}])"
+    r"[\s:,\-]*)+(?=\S)",
+    re.I,
+)
+TRAILING = re.compile(r"[\s,;:\-]+(?:hai|है|and|aur|please|pls)?[\s,;:.\-]*$", re.I)
+CITY = re.compile(
+    r"\b(delhi|new delhi|lucknow|jaipur|mumbai|pune|hyderabad|bengaluru|bangalore|chennai|"
+    r"coimbatore|patna)\b(?=\s*(?:[,.\-]|$))",
+    re.I,
+)
+CITY_ALIASES = {"bangalore": "Bengaluru", "new delhi": "Delhi"}
+
+
+def looks_like_address(text: str) -> bool:
+    """Deliberately broad: a false positive only means the model sees less."""
+    return bool(
+        ADDRESS_WORDS.search(text)
+        or PIN_LABELLED.search(text)
+        or LANDMARK_BEFORE.search(text)
+        or LANDMARK_AFTER.search(text)
+        or re.search(r"\b[A-Za-z]{0,2}-?\d+[A-Za-z]?\s*,\s*\S", text)
+    )
+
+
+def find_pincode(text: str) -> tuple[str | None, str]:
+    """Return the pincode as typed (even if malformed) and the text without it."""
+    without_phone = PHONE.sub(" ", text)
+    match = PIN_LABELLED.search(without_phone)
+    if match is None:
+        found = list(PIN_BARE.finditer(without_phone))
+        match = found[-1] if found else None
+    if match is None:
+        return None, without_phone
+    rest = without_phone[: match.start()] + " , " + without_phone[match.end() :]
+    return match.group(1).replace(" ", ""), rest
+
+
+def parse_address(text: str, awaiting: str | None = None) -> dict[str, str]:
+    """Extract line1, landmark, pincode and city. Only fields that are present are returned."""
+    fields: dict[str, str] = {}
+    pincode, rest = find_pincode(text)
+    if pincode:
+        fields["pincode"] = pincode
+    rest = re.sub(rf"\b{_PIN_WORD}\b", " ", rest, flags=re.I)
+
+    rest = re.sub(
+        r"\b(?:mobile|phone|contact|mob|ph)(?: (?:no|number))?\b\.?", " ", rest, flags=re.I
+    )
+
+    if match := LANDMARK_BEFORE.search(rest) or LANDMARK_AFTER.search(rest):
+        value = _clean(match.group(1))
+        if value:
+            fields["landmark"] = value
+        rest = rest[: match.start()] + " , " + rest[match.end() :]
+    if match := CITY.search(rest):
+        name = match.group(1).lower()
+        fields["city"] = CITY_ALIASES.get(name, name.title())
+        rest = re.sub(rf"[,\s]*\b{re.escape(match.group(1))}\b(?=\s*(?:[,.\-]|$))", " , ", rest)
+
+    line1 = _line1(rest)
+    if any(ch.isdigit() for ch in line1) and (ADDRESS_WORDS.search(line1) or "," in line1):
+        fields["line1"] = line1
+    elif awaiting == "line1" and any(ch.isdigit() for ch in line1):
+        fields["line1"] = line1
+    elif awaiting == "landmark" and "landmark" not in fields and len(_clean(rest)) >= 3:
+        fields["landmark"] = _clean(LEAD_IN.sub("", rest))
+    return fields
+
+
+def _line1(rest: str) -> str:
+    """Drop sentences such as "The address is wrong." that come before the address itself."""
+    pieces = re.split(r"(?<=\S{3})(?<!No)(?<!no)[.:!?]\s+|।\s*", rest)
+    start = next((i for i, piece in enumerate(pieces) if re.search(r"\d", piece)), len(pieces))
+    kept = []
+    for piece in pieces[start:]:
+        if kept and not re.search(r"\d", piece) and not ADDRESS_WORDS.search(piece):
+            break
+        kept.append(piece)
+    return _clean(LEAD_IN.sub("", ". ".join(kept)))
+
+
+def _clean(value: str) -> str:
+    value = re.sub(r"\s+", " ", value)
+    value = re.sub(r"(?:\s*,\s*)+", ", ", value).strip(" ,;:.-।")
+    return TRAILING.sub("", value + " ").strip(" ,;:.-।")

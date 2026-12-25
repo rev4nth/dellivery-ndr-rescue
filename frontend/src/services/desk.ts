@@ -1,0 +1,45 @@
+import { apiGet, apiPost } from "@/services/api-client";
+import type { CaseDetail, CasePage, CustomerChat, Metrics, WorkerStatus } from "@/types/desk";
+
+export type Source = "pilot" | "eval";
+export type CaseFilters = Partial<
+  Record<
+    | "source"
+    | "status"
+    | "reason"
+    | "language"
+    | "brand"
+    | "escalated"
+    | "replied"
+    | "date_from"
+    | "date_to"
+    | "q"
+    | "page"
+    | "per_page",
+    string
+  >
+>;
+
+export function caseQuery(filters: CaseFilters): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+  return params.toString();
+}
+
+export const fetchCases = (filters: CaseFilters) =>
+  apiGet<CasePage>(`/api/v1/cases?${caseQuery(filters)}`);
+export const fetchCase = (id: string) => apiGet<CaseDetail>(`/api/v1/cases/${id}`);
+export const fetchMetrics = (source: Source) => apiGet<Metrics>(`/api/v1/metrics?source=${source}`);
+export const fetchWorker = () => apiGet<WorkerStatus>("/api/v1/worker");
+
+const conversation = (id: string) => `/api/v1/conversations/${id}`;
+export const takeOver = (id: string, actor: string) =>
+  apiPost<void>(`${conversation(id)}/takeover`, { actor });
+export const release = (id: string, actor: string) =>
+  apiPost<void>(`${conversation(id)}/release`, { actor });
+export const sendManual = (id: string, actor: string, text: string) =>
+  apiPost<void>(`${conversation(id)}/messages`, { actor, text });
+
+export const fetchChat = (id: string) => apiGet<CustomerChat>(`/api/chat/${id}`);
+export const sendChat = (id: string, text: string) =>
+  apiPost<CustomerChat>(`/api/chat/${id}/messages`, { text });

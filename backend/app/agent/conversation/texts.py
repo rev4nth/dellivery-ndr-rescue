@@ -1,0 +1,294 @@
+"""Customer-facing text in the four pilot languages.
+
+Anything that states a fact, a promise or an outcome comes from here, never from the model.
+"""
+
+from datetime import date
+
+OPENER = {
+    "CUSTOMER_NOT_REACHABLE": {
+        "en": "Hi {name}, this is Dellivery about your {brand} order ({item}). Our courier came by but couldn't reach you. Would you like us to deliver it again? Tell me the day and time that suits you: morning, afternoon or evening.",
+        "hi": "नमस्ते {name} जी, मैं Dellivery से आपके {brand} ऑर्डर ({item}) के बारे में बात कर रहा हूँ। हमारे कूरियर आए थे, लेकिन आपसे संपर्क नहीं हो पाया। क्या हम दोबारा डिलीवरी करें? कृपया दिन और समय बताइए: सुबह, दोपहर या शाम।",
+        "hinglish": "Namaste {name} ji, main Dellivery se aapke {brand} order ({item}) ke baare mein baat kar raha hoon. Hamara courier aaya tha, par aapse contact nahi ho paya. Kya hum dobara delivery karein? Din aur time bata dijiye: subah, dopahar ya shaam.",
+        "ta": "வணக்கம் {name}, உங்கள் {brand} ஆர்டர் ({item}) குறித்து Dellivery-இலிருந்து பேசுகிறேன். எங்கள் கூரியர் வந்தபோது உங்களைத் தொடர்பு கொள்ள முடியவில்லை. மீண்டும் டெலிவரி செய்யலாமா? உங்களுக்கு ஏற்ற நாளையும் நேரத்தையும் சொல்லுங்கள்: காலை, மதியம் அல்லது மாலை.",
+    },
+    "ADDRESS_ISSUE": {
+        "en": "Hi {name}, this is Dellivery about your {brand} order ({item}). Our courier couldn't find your address. Please send the correct address with house number, a nearby landmark and the 6-digit pincode.",
+        "hi": "नमस्ते {name} जी, मैं Dellivery से आपके {brand} ऑर्डर ({item}) के बारे में बात कर रहा हूँ। हमारे कूरियर को आपका पता नहीं मिला। कृपया सही पता भेजिए: मकान नंबर, पास का लैंडमार्क और 6 अंकों का पिनकोड।",
+        "hinglish": "Namaste {name} ji, main Dellivery se aapke {brand} order ({item}) ke baare mein baat kar raha hoon. Hamare courier ko aapka address nahi mila. Please sahi address bhejiye: house number, paas ka landmark aur 6 digit ka pincode.",
+        "ta": "வணக்கம் {name}, உங்கள் {brand} ஆர்டர் ({item}) குறித்து Dellivery-இலிருந்து பேசுகிறேன். எங்கள் கூரியரால் உங்கள் முகவரியைக் கண்டுபிடிக்க முடியவில்லை. சரியான முகவரியை அனுப்புங்கள்: வீட்டு எண், அருகிலுள்ள அடையாளம், 6 இலக்க பின்கோடு.",
+    },
+    "FUTURE_DELIVERY_REQUESTED": {
+        "en": "Hi {name}, this is Dellivery about your {brand} order ({item}). You asked our courier to come another time. Which day and time suits you: morning, afternoon or evening?",
+        "hi": "नमस्ते {name} जी, मैं Dellivery से आपके {brand} ऑर्डर ({item}) के बारे में बात कर रहा हूँ। आपने कूरियर को बाद में आने के लिए कहा था। कौन सा दिन और समय ठीक रहेगा: सुबह, दोपहर या शाम?",
+        "hinglish": "Namaste {name} ji, main Dellivery se aapke {brand} order ({item}) ke baare mein baat kar raha hoon. Aapne courier ko baad mein aane ko kaha tha. Kaunsa din aur time theek rahega: subah, dopahar ya shaam?",
+        "ta": "வணக்கம் {name}, உங்கள் {brand} ஆர்டர் ({item}) குறித்து Dellivery-இலிருந்து பேசுகிறேன். கூரியரை வேறு நேரத்தில் வரச் சொன்னீர்கள். எந்த நாள், எந்த நேரம் வசதியாக இருக்கும்: காலை, மதியம் அல்லது மாலை?",
+    },
+    "CUSTOMER_REFUSED": {
+        "en": "Hi {name}, this is Dellivery about your {brand} order ({item}). Our courier noted that the parcel wasn't accepted. Would you still like to receive it, or should we send it back? If something went wrong, please tell me.",
+        "hi": "नमस्ते {name} जी, मैं Dellivery से आपके {brand} ऑर्डर ({item}) के बारे में बात कर रहा हूँ। कूरियर ने बताया कि पार्सल नहीं लिया गया। क्या आप इसे लेना चाहेंगे, या हम इसे वापस भेज दें? कोई दिक्कत हुई हो तो बताइए।",
+        "hinglish": "Namaste {name} ji, main Dellivery se aapke {brand} order ({item}) ke baare mein baat kar raha hoon. Courier ne bataya ki parcel accept nahi hua. Kya aap ise lena chahenge, ya hum wapas bhej dein? Koi dikkat hui ho to bataiye.",
+        "ta": "வணக்கம் {name}, உங்கள் {brand} ஆர்டர் ({item}) குறித்து Dellivery-இலிருந்து பேசுகிறேன். பார்சல் பெறப்படவில்லை என்று கூரியர் தெரிவித்தார். நீங்கள் அதைப் பெற விரும்புகிறீர்களா, அல்லது திருப்பி அனுப்பலாமா? ஏதேனும் பிரச்சினை இருந்தால் சொல்லுங்கள்.",
+    },
+    "COD_NOT_READY": {
+        "en": "Hi {name}, this is Dellivery about your {brand} order ({item}). The cash of ₹{amount} wasn't ready when our courier came. You can pay online instead, or tell me a day and time (morning, afternoon or evening) for us to come again. Which would you prefer?",
+        "hi": "नमस्ते {name} जी, मैं Dellivery से आपके {brand} ऑर्डर ({item}) के बारे में बात कर रहा हूँ। कूरियर के आने पर ₹{amount} नकद तैयार नहीं थे। आप ऑनलाइन भुगतान कर सकते हैं, या दोबारा आने का दिन और समय (सुबह, दोपहर या शाम) बता सकते हैं। आप क्या चाहेंगे?",
+        "hinglish": "Namaste {name} ji, main Dellivery se aapke {brand} order ({item}) ke baare mein baat kar raha hoon. Courier aaya tab ₹{amount} cash ready nahi tha. Aap online pay kar sakte hain, ya dobara aane ka din aur time (subah, dopahar ya shaam) bata sakte hain. Aap kya chahenge?",
+        "ta": "வணக்கம் {name}, உங்கள் {brand} ஆர்டர் ({item}) குறித்து Dellivery-இலிருந்து பேசுகிறேன். கூரியர் வந்தபோது ₹{amount} பணம் தயாராக இல்லை. நீங்கள் ஆன்லைனில் செலுத்தலாம், அல்லது மீண்டும் வர நாளையும் நேரத்தையும் (காலை, மதியம், மாலை) சொல்லலாம். எது வசதி?",
+    },
+}
+# Used when the TMS does not know the customer's language.
+LANGUAGE_HINT = "\n\nआप हिंदी में भी जवाब दे सकते हैं. நீங்கள் தமிழிலும் பதிலளிக்கலாம்."
+
+T: dict[str, dict[str, str]] = {
+    "ask_day_slot": {
+        "en": "Which day and time should we come? We have {options}, in the morning, afternoon or evening.",
+        "hi": "हम किस दिन और किस समय आएँ? उपलब्ध दिन: {options}। समय: सुबह, दोपहर या शाम।",
+        "hinglish": "Hum kis din aur kis time aayein? Available din: {options}. Time: subah, dopahar ya shaam.",
+        "ta": "எந்த நாள், எந்த நேரம் வரலாம்? கிடைக்கும் நாட்கள்: {options}. நேரம்: காலை, மதியம் அல்லது மாலை.",
+    },
+    "ask_slot": {
+        "en": "Sure, {day}. Would you prefer morning, afternoon or evening?",
+        "hi": "ठीक है, {day}। सुबह, दोपहर या शाम, कौन सा समय ठीक रहेगा?",
+        "hinglish": "Theek hai, {day}. Subah, dopahar ya shaam, kaunsa time theek rahega?",
+        "ta": "சரி, {day}. காலை, மதியம், மாலை, எந்த நேரம் வசதி?",
+    },
+    "ask_day": {
+        "en": "Sure, {slot} works. Which day? We have {options}.",
+        "hi": "ठीक है, {slot} का समय। कौन सा दिन? उपलब्ध दिन: {options}।",
+        "hinglish": "Theek hai, {slot} ka time. Kaunsa din? Available din: {options}.",
+        "ta": "சரி, {slot} நேரம். எந்த நாள்? கிடைக்கும் நாட்கள்: {options}.",
+    },
+    "bad_sunday": {
+        "en": "Sorry, {day} is not possible because we don't deliver on Sundays. We can come on {options}. Which day suits you?",
+        "hi": "माफ़ कीजिए, {day} को डिलीवरी नहीं हो सकती क्योंकि रविवार को हम डिलीवरी नहीं करते। हम {options} को आ सकते हैं। कौन सा दिन ठीक रहेगा?",
+        "hinglish": "Sorry, {day} ko delivery nahi ho sakti kyunki Sunday ko hum deliver nahi karte. Hum {options} ko aa sakte hain. Kaunsa din theek rahega?",
+        "ta": "மன்னிக்கவும், ஞாயிற்றுக்கிழமைகளில் டெலிவரி இல்லை, அதனால் {day} வர முடியாது. {options} ஆகிய நாட்களில் வரலாம். எந்த நாள் வசதி?",
+    },
+    "bad_too_far": {
+        "en": "Sorry, we can only book up to 3 days ahead. We can come on {options}. Which day suits you?",
+        "hi": "माफ़ कीजिए, हम सिर्फ़ अगले 3 दिनों तक की ही डिलीवरी तय कर सकते हैं। हम {options} को आ सकते हैं। कौन सा दिन ठीक रहेगा?",
+        "hinglish": "Sorry, hum sirf agle 3 din tak ki delivery set kar sakte hain. Hum {options} ko aa sakte hain. Kaunsa din theek rahega?",
+        "ta": "மன்னிக்கவும், அடுத்த 3 நாட்களுக்குள் மட்டுமே பதிவு செய்ய முடியும். {options} ஆகிய நாட்களில் வரலாம். எந்த நாள் வசதி?",
+    },
+    "bad_past": {
+        "en": "That day has already passed. We can come on {options}. Which day suits you?",
+        "hi": "वह दिन निकल चुका है। हम {options} को आ सकते हैं। कौन सा दिन ठीक रहेगा?",
+        "hinglish": "Woh din nikal chuka hai. Hum {options} ko aa sakte hain. Kaunsa din theek rahega?",
+        "ta": "அந்த நாள் கடந்துவிட்டது. {options} ஆகிய நாட்களில் வரலாம். எந்த நாள் வசதி?",
+    },
+    "bad_slot_over": {
+        "en": "That time has already passed for today. Please pick a later time today or another day: {options}.",
+        "hi": "आज के लिए वह समय निकल चुका है। कृपया आज का बाद का समय या कोई और दिन चुनिए: {options}।",
+        "hinglish": "Aaj ke liye woh time nikal chuka hai. Please aaj ka baad ka time ya koi aur din chuniye: {options}.",
+        "ta": "இன்றைக்கு அந்த நேரம் கடந்துவிட்டது. இன்று பின்னர் ஒரு நேரம் அல்லது வேறு நாளைத் தேர்ந்தெடுங்கள்: {options}.",
+    },
+    "ask_line1": {
+        "en": "Please send your house or flat number with the building and street name.",
+        "hi": "कृपया मकान या फ्लैट नंबर, बिल्डिंग और गली का नाम भेजिए।",
+        "hinglish": "Please apna house ya flat number, building aur gali ka naam bhejiye.",
+        "ta": "உங்கள் வீட்டு எண் அல்லது பிளாட் எண், கட்டிடம், தெரு பெயரை அனுப்புங்கள்.",
+    },
+    "ask_landmark": {
+        "en": "Thanks. What is a well-known landmark near your home?",
+        "hi": "धन्यवाद। आपके घर के पास कोई जाना-माना लैंडमार्क क्या है?",
+        "hinglish": "Thank you. Aapke ghar ke paas koi jaana-maana landmark kya hai?",
+        "ta": "நன்றி. உங்கள் வீட்டுக்கு அருகில் உள்ள தெரிந்த அடையாளம் எது?",
+    },
+    "ask_pincode": {
+        "en": "Thanks. What is the 6-digit pincode?",
+        "hi": "धन्यवाद। 6 अंकों का पिनकोड क्या है?",
+        "hinglish": "Thank you. 6 digit ka pincode kya hai?",
+        "ta": "நன்றி. 6 இலக்க பின்கோடு என்ன?",
+    },
+    "ask_address": {
+        "en": "Please send the correct address with house number, a nearby landmark and the 6-digit pincode.",
+        "hi": "कृपया सही पता भेजिए: मकान नंबर, पास का लैंडमार्क और 6 अंकों का पिनकोड।",
+        "hinglish": "Please sahi address bhejiye: house number, paas ka landmark aur 6 digit ka pincode.",
+        "ta": "சரியான முகவரியை அனுப்புங்கள்: வீட்டு எண், அருகிலுள்ள அடையாளம், 6 இலக்க பின்கோடு.",
+    },
+    "pin_invalid": {
+        "en": "The pincode {pin} doesn't look right. A pincode has 6 digits. Could you check it and send it again?",
+        "hi": "पिनकोड {pin} सही नहीं लग रहा। पिनकोड 6 अंकों का होता है। कृपया जाँचकर दोबारा भेजिए।",
+        "hinglish": "Pincode {pin} sahi nahi lag raha. Pincode 6 digit ka hota hai. Please check karke dobara bhejiye.",
+        "ta": "{pin} என்ற பின்கோடு சரியாகத் தெரியவில்லை. பின்கோடு 6 இலக்கங்கள் கொண்டது. சரிபார்த்து மீண்டும் அனுப்புங்கள்.",
+    },
+    "pin_unserviceable": {
+        "en": "Sorry, we don't deliver to pincode {pin}. Please check it, or send another address where we can deliver.",
+        "hi": "माफ़ कीजिए, हम पिनकोड {pin} पर डिलीवरी नहीं करते। कृपया इसे जाँचिए, या कोई दूसरा पता भेजिए।",
+        "hinglish": "Sorry, hum pincode {pin} par delivery nahi karte. Please ise check kijiye, ya koi doosra address bhejiye.",
+        "ta": "மன்னிக்கவும், {pin} பின்கோடுக்கு நாங்கள் டெலிவரி செய்வதில்லை. சரிபார்க்கவும், அல்லது வேறு முகவரியை அனுப்புங்கள்.",
+    },
+    "confirm_one": {
+        "en": "Just to confirm: {what}. Is that correct? Reply Yes or No.",
+        "hi": "पुष्टि के लिए: {what}। क्या यह सही है? हाँ या नहीं में जवाब दीजिए।",
+        "hinglish": "Confirm karne ke liye: {what}. Kya yeh sahi hai? Haan ya nahi mein jawab dijiye.",
+        "ta": "உறுதிப்படுத்த: {what}. இது சரியா? ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
+    },
+    "what_reattempt": {
+        "en": "deliver on {day}, in the {slot}",
+        "hi": "{day} को {slot} में डिलीवरी",
+        "hinglish": "{day} ko {slot} mein delivery",
+        "ta": "{day}, {slot} நேரத்தில் டெலிவரி",
+    },
+    "what_address_update": {
+        "en": "change the address to {line1}, near {landmark}, {city} {pincode}",
+        "hi": "नया पता {line1}, {landmark} के पास, {city} {pincode}",
+        "hinglish": "naya address {line1}, {landmark} ke paas, {city} {pincode}",
+        "ta": "புதிய முகவரி {line1}, {landmark} அருகில், {city} {pincode}",
+    },
+    "what_prepaid": {
+        "en": "switch from cash to online payment and send you the payment link for ₹{amount}",
+        "hi": "नकद की जगह ऑनलाइन भुगतान, और ₹{amount} का पेमेंट लिंक भेजना",
+        "hinglish": "cash ki jagah online payment, aur ₹{amount} ka payment link bhejna",
+        "ta": "பணத்திற்குப் பதிலாக ஆன்லைன் கட்டணம், ₹{amount}-க்கான பேமெண்ட் லிங்க் அனுப்புதல்",
+    },
+    "confirm_rto": {
+        "en": "I understand. Shall I cancel this delivery and send the parcel back to {brand}? Reply Yes to confirm. If you'd rather receive it, just tell me a day and time.",
+        "hi": "मैं समझ गया। क्या मैं यह डिलीवरी रद्द करके पार्सल {brand} को वापस भेज दूँ? पुष्टि के लिए हाँ लिखिए। अगर आप इसे लेना चाहें, तो दिन और समय बताइए।",
+        "hinglish": "Samajh gaya. Kya main yeh delivery cancel karke parcel {brand} ko wapas bhej doon? Confirm karne ke liye haan likhiye. Agar aap ise lena chahein, to din aur time bata dijiye.",
+        "ta": "புரிகிறது. இந்த டெலிவரியை ரத்து செய்து பார்சலை {brand}-க்குத் திருப்பி அனுப்பலாமா? உறுதிப்படுத்த ஆம் என்று பதிலளியுங்கள். நீங்கள் பெற விரும்பினால், நாளையும் நேரத்தையும் சொல்லுங்கள்.",
+    },
+    "confirm_rto_not_ordered": {
+        "en": "I understand, you didn't place this order. Sometimes a family member orders. Shall I cancel it and send the parcel back to {brand}? Reply Yes to confirm.",
+        "hi": "मैं समझ गया, यह ऑर्डर आपने नहीं किया। कभी-कभी परिवार का कोई सदस्य ऑर्डर कर देता है। क्या मैं इसे रद्द करके पार्सल {brand} को वापस भेज दूँ? पुष्टि के लिए हाँ लिखिए।",
+        "hinglish": "Samajh gaya, yeh order aapne nahi kiya. Kabhi kabhi family mein koi order kar deta hai. Kya main ise cancel karke parcel {brand} ko wapas bhej doon? Confirm karne ke liye haan likhiye.",
+        "ta": "புரிகிறது, இந்த ஆர்டரை நீங்கள் செய்யவில்லை. சில நேரம் குடும்பத்தினர் ஆர்டர் செய்திருக்கலாம். இதை ரத்து செய்து பார்சலை {brand}-க்குத் திருப்பி அனுப்பலாமா? உறுதிப்படுத்த ஆம் என்று பதிலளியுங்கள்.",
+    },
+    "done_reattempt": {
+        "en": "Done! Your delivery is booked for {day}, in the {slot}. Please keep your phone reachable.",
+        "hi": "हो गया! आपकी डिलीवरी {day} को {slot} में तय हो गई है। कृपया अपना फ़ोन चालू रखिए।",
+        "hinglish": "Ho gaya! Aapki delivery {day} ko {slot} mein book ho gayi hai. Please apna phone on rakhiye.",
+        "ta": "முடிந்தது! உங்கள் டெலிவரி {day}, {slot} நேரத்தில் பதிவு செய்யப்பட்டது. உங்கள் போனை ஆன் செய்து வைத்திருங்கள்.",
+    },
+    "done_address_update": {
+        "en": "Your address has been updated.",
+        "hi": "आपका पता अपडेट हो गया है।",
+        "hinglish": "Aapka address update ho gaya hai.",
+        "ta": "உங்கள் முகவரி புதுப்பிக்கப்பட்டது.",
+    },
+    "done_prepaid": {
+        "en": "Here is your payment link for ₹{amount}: {link}\nOnce you pay, you won't need cash at delivery.",
+        "hi": "₹{amount} के लिए आपका पेमेंट लिंक: {link}\nभुगतान के बाद डिलीवरी पर नकद देने की ज़रूरत नहीं होगी।",
+        "hinglish": "₹{amount} ke liye aapka payment link: {link}\nPayment ke baad delivery par cash dene ki zaroorat nahi hogi.",
+        "ta": "₹{amount}-க்கான உங்கள் பேமெண்ட் லிங்க்: {link}\nசெலுத்திய பிறகு டெலிவரியின்போது பணம் தர வேண்டியதில்லை.",
+    },
+    "done_rto": {
+        "en": "Done. This delivery is cancelled and the parcel will go back to {brand}. You don't need to do anything else. Thank you.",
+        "hi": "हो गया। यह डिलीवरी रद्द कर दी गई है और पार्सल {brand} को वापस जाएगा। आपको और कुछ नहीं करना है। धन्यवाद।",
+        "hinglish": "Ho gaya. Yeh delivery cancel kar di gayi hai aur parcel {brand} ko wapas jaayega. Aapko aur kuch nahi karna hai. Dhanyavaad.",
+        "ta": "முடிந்தது. இந்த டெலிவரி ரத்து செய்யப்பட்டது, பார்சல் {brand}-க்குத் திரும்பும். நீங்கள் வேறு எதுவும் செய்ய வேண்டியதில்லை. நன்றி.",
+    },
+    "done_opt_out": {
+        "en": "You've been opted out. We won't message you again.",
+        "hi": "आपके लिए मैसेज बंद कर दिए गए हैं। अब हम आपको मैसेज नहीं करेंगे।",
+        "hinglish": "Aapke liye messages band kar diye gaye hain. Ab hum aapko message nahi karenge.",
+        "ta": "உங்களுக்கான செய்திகள் நிறுத்தப்பட்டன. இனி உங்களுக்கு செய்தி அனுப்ப மாட்டோம்.",
+    },
+    "offer_slot": {
+        "en": "When should we deliver? Tell me a day ({options}) and morning, afternoon or evening.",
+        "hi": "हम कब डिलीवरी करें? दिन ({options}) और समय बताइए: सुबह, दोपहर या शाम।",
+        "hinglish": "Hum kab deliver karein? Din ({options}) aur time bata dijiye: subah, dopahar ya shaam.",
+        "ta": "எப்போது டெலிவரி செய்யலாம்? நாளையும் ({options}) நேரத்தையும் சொல்லுங்கள்: காலை, மதியம் அல்லது மாலை.",
+    },
+    "ask_change": {
+        "en": "No problem. What would you like to change?",
+        "hi": "कोई बात नहीं। आप क्या बदलना चाहेंगे?",
+        "hinglish": "Koi baat nahi. Aap kya change karna chahenge?",
+        "ta": "பரவாயில்லை. எதை மாற்ற வேண்டும்?",
+    },
+    "ask_help": {
+        "en": "I can arrange a new delivery day, correct your address, switch you to online payment, or send the parcel back. What would you like?",
+        "hi": "मैं डिलीवरी का नया दिन तय कर सकता हूँ, पता सुधार सकता हूँ, ऑनलाइन भुगतान करवा सकता हूँ, या पार्सल वापस भेज सकता हूँ। आप क्या चाहेंगे?",
+        "hinglish": "Main delivery ka naya din set kar sakta hoon, address theek kar sakta hoon, online payment karwa sakta hoon, ya parcel wapas bhej sakta hoon. Aap kya chahenge?",
+        "ta": "புதிய டெலிவரி நாள், முகவரி திருத்தம், ஆன்லைன் கட்டணம், அல்லது பார்சலைத் திருப்பி அனுப்புதல், இவற்றில் உதவ முடியும். என்ன வேண்டும்?",
+    },
+    "unclear": {
+        "en": "Sorry, I didn't quite get that.",
+        "hi": "माफ़ कीजिए, मैं ठीक से समझ नहीं पाया।",
+        "hinglish": "Sorry, main theek se samajh nahi paaya.",
+        "ta": "மன்னிக்கவும், எனக்குச் சரியாகப் புரியவில்லை.",
+    },
+    "redirect": {
+        "en": "I can only help with your {brand} delivery.",
+        "hi": "मैं सिर्फ़ आपकी {brand} डिलीवरी में मदद कर सकता हूँ।",
+        "hinglish": "Main sirf aapki {brand} delivery mein madad kar sakta hoon.",
+        "ta": "உங்கள் {brand} டெலிவரி குறித்து மட்டுமே என்னால் உதவ முடியும்.",
+    },
+    "no_promise": {
+        "en": "I'm sorry, I can't change the price or offer any money back. I can deliver your order again, or send it back if you don't want it. Which would you prefer?",
+        "hi": "माफ़ कीजिए, मैं कीमत नहीं बदल सकता और पैसे से जुड़ा कोई वादा नहीं कर सकता। मैं ऑर्डर दोबारा डिलीवर करवा सकता हूँ, या आप न चाहें तो वापस भेज सकता हूँ। आप क्या चाहेंगे?",
+        "hinglish": "Sorry, main price change nahi kar sakta aur paise se juda koi vaada nahi kar sakta. Main order dobara deliver karwa sakta hoon, ya aap na chahein to wapas bhej sakta hoon. Aap kya chahenge?",
+        "ta": "மன்னிக்கவும், விலையை மாற்றவோ பணம் தொடர்பாக உறுதியளிக்கவோ என்னால் முடியாது. ஆர்டரை மீண்டும் டெலிவரி செய்யலாம், வேண்டாம் என்றால் திருப்பி அனுப்பலாம். எது வேண்டும்?",
+    },
+    "close_politely": {
+        "en": "I'm sorry for the trouble. I'll stop here. If you need help with this delivery, reply \"agent\" and our operations team will contact you.",
+        "hi": 'असुविधा के लिए खेद है। मैं यहीं रुकता हूँ। इस डिलीवरी में मदद चाहिए हो तो "एजेंट" लिखिए, हमारी ऑपरेशंस टीम आपसे संपर्क करेगी।',
+        "hinglish": 'Takleef ke liye maafi chahta hoon. Main yahin rukta hoon. Is delivery mein madad chahiye ho to "agent" likhiye, hamari operations team aapse contact karegi.',
+        "ta": 'சிரமத்திற்கு வருந்துகிறோம். இத்துடன் நிறுத்திக்கொள்கிறேன். இந்த டெலிவரியில் உதவி தேவைப்பட்டால் "agent" என்று பதிலளியுங்கள், எங்கள் செயல்பாட்டுக் குழு உங்களைத் தொடர்பு கொள்ளும்.',
+    },
+    "handoff": {
+        "en": "I've passed this to our operations team. They will get back to you here.",
+        "hi": "मैंने यह बात हमारी ऑपरेशंस टीम को भेज दी है। वे आपसे यहीं संपर्क करेंगे।",
+        "hinglish": "Maine yeh hamari operations team ko bhej diya hai. Woh aapse yahin contact karenge.",
+        "ta": "இதை எங்கள் செயல்பாட்டுக் குழுவிடம் தெரிவித்துள்ளேன். அவர்கள் இங்கேயே உங்களைத் தொடர்பு கொள்வார்கள்.",
+    },
+    "tms_unknown": {
+        "en": "Our system is slow right now, so I can't confirm this yet. I've noted your request and our operations team will check it.",
+        "hi": "अभी हमारा सिस्टम धीमा है, इसलिए मैं इसकी पुष्टि नहीं कर पा रहा हूँ। मैंने आपका अनुरोध नोट कर लिया है और हमारी ऑपरेशंस टीम इसे देखेगी।",
+        "hinglish": "Abhi hamara system slow hai, isliye main ise confirm nahi kar pa raha. Maine aapki request note kar li hai aur hamari operations team ise check karegi.",
+        "ta": "எங்கள் சிஸ்டம் இப்போது மெதுவாக உள்ளது, அதனால் இதை இன்னும் உறுதிப்படுத்த முடியவில்லை. உங்கள் கோரிக்கையைக் குறித்துக்கொண்டேன், எங்கள் செயல்பாட்டுக் குழு சரிபார்க்கும்.",
+    },
+    "after_done": {
+        "en": "Thank you! If anything changes, just message me here.",
+        "hi": "धन्यवाद! कुछ बदलना हो तो यहीं मैसेज कीजिए।",
+        "hinglish": "Dhanyavaad! Kuch change karna ho to yahin message kar dijiye.",
+        "ta": "நன்றி! ஏதேனும் மாற்றம் இருந்தால் இங்கேயே செய்தி அனுப்புங்கள்.",
+    },
+    "reminder": {
+        "en": "Hi {name}, a quick reminder about your {brand} parcel. Would you like us to deliver it again? Reply with a day and time, and I'll arrange it.",
+        "hi": "नमस्ते {name} जी, आपके {brand} पार्सल के बारे में याद दिलाना था। क्या हम इसे दोबारा डिलीवर करें? दिन और समय बता दीजिए, मैं व्यवस्था कर दूँगा।",
+        "hinglish": "Namaste {name} ji, aapke {brand} parcel ke baare mein yaad dilana tha. Kya hum ise dobara deliver karein? Din aur time bata dijiye, main arrange kar doonga.",
+        "ta": "வணக்கம் {name}, உங்கள் {brand} பார்சல் குறித்த நினைவூட்டல். மீண்டும் டெலிவரி செய்யலாமா? நாளையும் நேரத்தையும் சொல்லுங்கள், ஏற்பாடு செய்கிறேன்.",
+    },
+}
+
+SLOT_NAMES = {
+    "en": {"morning": "morning", "afternoon": "afternoon", "evening": "evening"},
+    "hi": {"morning": "सुबह", "afternoon": "दोपहर", "evening": "शाम"},
+    "hinglish": {"morning": "subah", "afternoon": "dopahar", "evening": "shaam"},
+    "ta": {"morning": "காலை", "afternoon": "மதியம்", "evening": "மாலை"},
+}
+_DAYS = {
+    "en": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(),
+    "hi": "सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार रविवार".split(),
+    "ta": "திங்கள் செவ்வாய் புதன் வியாழன் வெள்ளி சனி ஞாயிறு".split(),
+}
+_MONTHS = {
+    "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),
+    "hi": "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split(),
+    "ta": "ஜனவரி பிப்ரவரி மார்ச் ஏப்ரல் மே ஜூன் ஜூலை ஆகஸ்ட் செப்டம்பர் அக்டோபர் நவம்பர் டிசம்பர்".split(),
+}
+
+
+def lang(code: str) -> str:
+    return code if code in SLOT_NAMES else "en"
+
+
+def day_name(day: date, language: str) -> str:
+    key = language if language in _DAYS else "en"
+    return f"{_DAYS[key][day.weekday()]} {day.day} {_MONTHS[key][day.month - 1]}"
+
+
+def slot_name(slot: str, language: str) -> str:
+    return SLOT_NAMES[lang(language)][slot]
+
+
+def say(key: str, language: str, **values: object) -> str:
+    return T[key][lang(language)].format(**values)
+
+
+def opener(reason: str, language: str | None, **values: object) -> str:
+    template = OPENER.get(reason, OPENER["CUSTOMER_NOT_REACHABLE"])
+    text = template[lang(language or "en")].format(**values)
+    return text if language else text + LANGUAGE_HINT
