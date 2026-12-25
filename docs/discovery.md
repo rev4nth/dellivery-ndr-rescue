@@ -1,112 +1,91 @@
-# Discovery notes
+# Discovery note: NDR rescue pilot
 
-**Date:** 24 Dec 2026  
-**Workspace:** `d:\ACCIOJOBHACKATHON`  
-**Pack:** Dellivery NDR rescue pilot pack v1.1
+Sources: client brief, kick-off call, 2,000 NDR events, 300 sample conversations and the TMS sandbox. Estimates and assumptions are marked.
 
-## What was inspected
+## The problem
 
-The workspace was empty except for this discovery work. The official pack was loaded into `reference/` without modification:
+About 18% of cash-on-delivery (COD) orders fail on the first attempt. The desk reaches about 35% of those customers, usually after the courier has already marked the parcel for return. Each return costs the brand ₹150 to ₹200, and brands are leaving over it. The delay does as much damage as the failure.
 
-| File | Role |
+## Users
+
+| User | Needs |
 |---|---|
-| `reference/README.md` | Pack index and TMS sandbox pointer |
-| `reference/client_brief.md` | Client problem, pilot goals, constraints, 4-week targets |
-| `reference/kickoff_transcript.md` | TMS behaviour, language mix, desk rules, cost question |
-| `reference/ndr_events.jsonl` | 2,000 seed NDR events |
-| `reference/sample_conversations.jsonl` | 300 gold conversations |
+| Customer | A quick fix in their own language, without a call |
+| NDR desk, 40 people in Gurugram, led by Fatima | See every conversation, take over any of them, and handle only the cases that need a person |
+| Ritu, Head of Last-Mile Operations | How many parcels were rescued, and the cost of each |
+| Karan, TMS engineer | No overload and no double bookings |
+| Courier | The right slot and address on the next run |
+| Legal and finance | No personal data at AI vendors, STOP respected, cost under ₹10 or explained |
 
-TMS documentation was read from `https://d2fx6o52qv8n2b.cloudfront.net/`. The page is plain text. `/openapi.json` returned 401 without a key.
+## Today's process
 
-A disposable sandbox tenant was created only to observe real response shapes. The key is not stored in this repository.
+1. The courier marks a failed attempt in the TMS.
+2. The desk copies cases to a spreadsheet and calls customers one by one.
+3. Most customers do not answer. Some conversations turn abusive.
+4. If a fix is agreed, someone updates the TMS by hand. Often the return has already started.
 
-## Business facts extracted
+## What the data shows
 
-- About 18% of COD first attempts fail.
-- Desk size: 40 people in Gurugram.
-- Manual reach: about 35%.
-- RTO cost: INR 150–200 per shipment.
-- Pilot targets: RTO 31% → below 24%, re-attempt success above 70%, median resolve under 2 hours.
-- Outreach: every NDR customer within 30 minutes, on chat, in their language.
-- Rescue actions: new slot, corrected address, COD to prepaid.
-- Desk must see every conversation and take over any of them.
-- Cost per rescue must be visible. Above ₹10 needs a finance story.
+| Failure reason | Share of 2,000 | Way to rescue it |
+|---|---|---|
+| Not reachable | 38% | New slot |
+| Address issue | 23% | House number, landmark, checked pincode |
+| Asked for later | 14% | New slot |
+| Refused | 13% | Listen, offer another try, do not argue |
+| Cash not ready | 12% | Switch to prepaid |
 
-## Dataset facts
+- Three in four failures are about contact, timing or cash, or need only an address. Refusals are the minority, so most cases can be rescued.
+- 31% of events have no preferred language, so the agent must detect it from the reply.
+- The samples are 31% English, 29% Hinglish, 23% Hindi and 16% Tamil.
 
-Seed NDRs: 2,000 unique events, all COD.
+## Success metrics
 
-| Reason | Count |
+| Metric | Today | Pilot target | How it is measured |
+|---|---|---|---|
+| RTO rate | 31% | Below 24% | Returns booked in the TMS, of all NDR cases |
+| Re-attempt success | Not given | Above 70% | **Needs delivery results, which the TMS API does not provide** |
+| Median time to resolve | Not given | Under 2 hours | First message to TMS-confirmed outcome |
+| First contact | Often after the return is marked | Within 30 minutes | Failed attempt to first message |
+| Cost per rescue | Not given | ₹10 or less | Model use and message fees, divided by rescued cases |
+
+"Rescued" means that the TMS confirmed a new slot, a corrected address or a switch to prepaid. It does not yet mean delivered.
+
+## Scope
+
+**In the pilot**
+
+- Poll the NDR feed and message every customer on a web chat in English, Hindi, Hinglish or Tamil.
+- New slot, corrected address, prepaid link, confirmed return and opt-out, each confirmed by the customer where it changes the order, and each written to the TMS once.
+- One reminder, then the desk.
+- Console with filters, conversations, takeover, timeline and metrics.
+
+**Not in the pilot, and why**
+
+- WhatsApp Business: approval takes longer than five days. The web chat proves the flow, and the channel can be swapped later.
+- TMS webhook: Karan said it drops events, so polling is needed anyway.
+- Refunds, discounts and complaints: the agent may not promise them, so these go to the desk.
+- Choosing which brands or customers deserve a rescue: every case gets the same treatment.
+- Login per operator: one shared token is enough for a pilot, but not for a rollout.
+
+## Risks
+
+| Risk | What we do |
 |---|---|
-| CUSTOMER_NOT_REACHABLE | 757 |
-| ADDRESS_ISSUE | 462 |
-| FUTURE_DELIVERY_REQUESTED | 270 |
-| CUSTOMER_REFUSED | 266 |
-| COD_NOT_READY | 245 |
+| A lost TMS response leads to a double booking | Store the idempotency key first, retry with the same key, and read the shipment back |
+| The agent books the wrong slot | Repeat the day and slot and wait for a yes. The backend checks every date |
+| Personal data reaches the AI vendor | Remove phone numbers and addresses before the call. Parse addresses locally |
+| A false promise costs a brand money | Fixed reply texts and a filter on promises |
+| The AI service is slow or down | Local rules handle the main flows alone |
+| 30 requests a minute limits scale | About 40 pages are needed to read 2,000 open cases. A larger rollout needs a higher limit or a feed of changes |
+| Customers ignore an unknown sender | Unproven in a sandbox. This is the first thing to measure |
 
-Preferred language is missing on 613 events. Address objects have `line1`, `city`, `pincode` and no landmark.
+## Questions for Dellivery
 
-Gold conversations: 300. Languages: en 94, hinglish 88, hi 69, ta 49. Write-back gold paths use a confirmation turn. Empty `customer_turns` means no reply: one reminder, then ops.
+1. Can we get delivery results, so that re-attempt success can be measured?
+2. How long should we wait before the reminder and before the desk takes over? We assumed 4 hours each.
+3. When does each delivery slot end? We assumed 12:00, 16:00 and 20:00 for same-day bookings.
+4. Which brands join the pilot, and which similar brands can we compare them with?
 
-## TMS facts
+## Week 1 of a real rollout
 
-Documented:
-
-- Bearer auth
-- Key via `POST /v1/sandbox/tenants`
-- 30 rpm, 429 + Retry-After
-- Flaky, retry 5xx
-- Paginated NDR feed, 50 per page
-- Webhook exists but drops events, so poll anyway
-- Writes accept `Idempotency-Key`
-- Re-attempt window: today to 3 days ahead IST, not Sunday
-
-Observed, not published as OpenAPI:
-
-- List envelope: `data`, `page`, `per_page`, `total`, `next_page`
-- Pincode: `pincode`, `valid`, `serviceable`
-- Payment-mode success: `PREPAID_PENDING` plus `payment_link`
-- Errors: `UNAUTHORIZED`, `BAD_PINCODE`, `NOT_SERVICEABLE`, `SUNDAY`, `BAD_DATE`
-- Shipment statuses seen: `NDR`, `REATTEMPT_SCHEDULED`, `RTO_CONFIRMED`
-
-## Requirement dependencies
-
-```text
-TMS key
-  → NDR ingestion
-    → case persistence
-      → outreach
-        → conversation + language
-          → structured intent
-            → business rules
-              → customer confirmation
-                → idempotent TMS write
-                  → timeline
-                    → dashboard + KPIs
-```
-
-Evaluation endpoints depend on the conversation engine and live TMS reads. Dashboard metrics depend on persisted outcomes. Cost per rescue depends on recorded model and message cost.
-
-## Evaluation contract
-
-The official automated tests require these exact hooks, enabled by an env flag:
-
-- `POST /api/eval/conversations` with `{"awb", "tms_api_key"}` returns `{"conversation_id", "messages": [{"text"}]}`
-- `POST /api/eval/conversations/{id}/messages` with `{"text"}` returns `{"messages": [{"text"}]}` after the agent finishes acting, including TMS write-back
-
-Graders play customers in English, Hinglish, Hindi, and Tamil, then check the TMS. The test TMS sometimes loses the response to a write that succeeded.
-
-## What is missing
-
-- Named customer messaging channel
-- Reminder delay
-- Incoming webhook payload
-- RTO reason enum
-- Payment-success confirmation
-- Supabase Postgres connection string (`DATABASE_URL`)
-
-These gaps are listed in `REQUIREMENT.md`. They are not filled with invented contracts.
-
-## Status
-
-These notes describe what was known before the build. Later findings about the TMS and Gemini are in section 13 of `docs/IMPLEMENTATION_AUDIT.md`.
+Start with a few brands and measure reply rate by language, time to first contact, wrong or disputed bookings, share of cases sent to the desk, opt-outs, and cost per rescue. A single double booking stops the rollout until it is explained.
