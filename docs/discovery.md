@@ -34,7 +34,7 @@ About 18% of cash-on-delivery (COD) orders fail on the first attempt. The desk r
 | Refused | 13% | Listen, offer another try, do not argue |
 | Cash not ready | 12% | Switch to prepaid |
 
-- Three in four failures are about contact, timing or cash, or need only an address. Refusals are the minority, so most cases can be rescued.
+- 87% of failures are not refusals, so most cases can be rescued.
 - 31% of events have no preferred language, so the agent must detect it from the reply.
 - The samples are 31% English, 29% Hinglish, 23% Hindi and 16% Tamil.
 
@@ -63,7 +63,7 @@ About 18% of cash-on-delivery (COD) orders fail on the first attempt. The desk r
 
 - WhatsApp Business: approval takes longer than five days. The web chat proves the flow, and the channel can be swapped later.
 - TMS webhook: Karan said it drops events, so polling is needed anyway.
-- Refunds, discounts and complaints: the agent may not promise them, so these go to the desk.
+- Refunds and discounts: the agent says it cannot promise them and returns to the delivery.
 - Choosing which brands or customers deserve a rescue: every case gets the same treatment.
 - Login per operator: one shared token is enough for a pilot, but not for a rollout.
 
