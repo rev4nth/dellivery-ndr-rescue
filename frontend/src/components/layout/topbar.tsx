@@ -1,18 +1,21 @@
 "use client";
 
 import { usePoll } from "@/hooks/use-poll";
-import { ago } from "@/lib/format";
+import { ago, olderThan } from "@/lib/format";
 import { fetchWorker } from "@/services/desk";
 
 export function Topbar() {
   const { data, error } = usePoll("worker", fetchWorker, 15000);
   const feed = data?.ingestion;
-  const failed = Boolean(error) || feed?.status === "failed";
+  // The worker polls every two minutes, so ten minutes of silence means it has stopped.
+  const stale = feed !== undefined && olderThan(feed.updated_at, 10);
+  const failed = Boolean(error) || feed?.status === "failed" || stale;
   let text = "Checking the NDR feed";
   if (error?.status === 401) text = "Sign in to see the NDR feed";
   else if (error) text = "Cannot reach the API";
   else if (feed?.status === "never_run") text = "The worker has not run yet";
   else if (feed?.status === "failed") text = "The last NDR poll failed and will resume";
+  else if (feed && stale) text = `NDR feed stopped, last update ${ago(feed.updated_at)}`;
   else if (feed) text = `NDR feed updated ${ago(feed.updated_at)}`;
 
   return (

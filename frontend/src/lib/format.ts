@@ -127,6 +127,9 @@ export const plainDate = (day: string) =>
     timeZone: TZ,
   });
 
+export const olderThan = (iso: string | null, minutes: number) =>
+  !iso || Date.now() - new Date(iso).getTime() > minutes * 60_000;
+
 export function ago(iso: string | null): string {
   if (!iso) return "never";
   const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
