@@ -2,6 +2,8 @@
 
 Vercel serves the pages and scripts of the console and the customer chat. It holds no secret and never receives customer data: the browser calls the API on EC2 directly.
 
+**Address:** <https://dellivery-ndr-rescue-pi.vercel.app>, project `dellivery-ndr-rescue`, Hobby plan.
+
 ## Project settings
 
 | Setting | Value |
@@ -22,7 +24,7 @@ Add no other variable. Anything named `NEXT_PUBLIC_` is readable by every visito
 1. Sign in at <https://vercel.com/new> with GitHub.
 2. Allow Vercel to access **only** `dellivery-ndr-rescue`, then choose Import.
 3. Enter the settings above. Root Directory matters most: the build fails without it.
-4. Choose Deploy and note the production address.
+4. Choose Deploy and note the production address. It is not always `<project>.vercel.app`.
 5. Add that address to `CORS_ORIGINS` on the server: see [operations](VERCEL_EC2_OPERATIONS.md).
 
 ## Later deployments

@@ -14,7 +14,7 @@ Last updated: 25 Dec 2026. Phases follow the engineering brief.
 | 7 | Operations dashboard | Done |
 | 8 | Human takeover | Done |
 | 9 | Testing | Done, except a native-speaker review of Hindi and Tamil |
-| 10 | Deployment | Running on EC2 over HTTP. HTTPS waits for a domain |
+| 10 | Deployment | Frontend on Vercel, backend on EC2 over HTTPS |
 
 ## Evidence
 
@@ -29,10 +29,9 @@ Last updated: 25 Dec 2026. Phases follow the engineering brief.
 
 ## Remaining work
 
-1. Get a domain and turn on HTTPS. Steps: `docs/EC2_DEPLOYMENT.md`.
-2. Use a paid Gemini key. The current one is throttled.
-3. Have native speakers review the Hindi and Tamil texts.
-4. Confirm the assumptions below with the client.
+1. Use a paid Gemini key. The current one is throttled.
+2. Have native speakers review the Hindi and Tamil texts.
+3. Confirm the assumptions below with the client.
 
 ## Assumptions to confirm
 

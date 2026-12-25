@@ -2,7 +2,7 @@
 
 How the pilot server is set up and how to run it. Commands marked **PC** run in Git Bash or PowerShell on the operator's computer. All others run on the server.
 
-The frontend is moving to Vercel: see [VERCEL_EC2_OPERATIONS.md](VERCEL_EC2_OPERATIONS.md).
+The main frontend is on Vercel. The copy here is a fallback until it is removed. See [VERCEL_EC2_OPERATIONS.md](VERCEL_EC2_OPERATIONS.md).
 
 ## Server
 

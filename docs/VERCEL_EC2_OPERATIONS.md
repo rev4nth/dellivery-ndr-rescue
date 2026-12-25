@@ -2,7 +2,7 @@
 
 | Part | Where | Updated by |
 |---|---|---|
-| Frontend | Vercel | Push to `main` |
+| Frontend | Vercel, <https://dellivery-ndr-rescue-pi.vercel.app> | Push to `main` |
 | Backend and worker | EC2, `/opt/ndr-rescue` | Commands below |
 | Database | Supabase | Alembic, only when a release needs it |
 
@@ -13,7 +13,7 @@ Server basics such as SSH, logs, backups and migrations are in [EC2_DEPLOYMENT.m
 `CORS_ORIGINS` in `/opt/ndr-rescue/.env` lists the exact origins, separated by commas, with no slash at the end:
 
 ```text
-CORS_ORIGINS='https://35.154.117.49,https://<project>.vercel.app'
+CORS_ORIGINS='https://35.154.117.49,https://dellivery-ndr-rescue-pi.vercel.app'
 ```
 
 Apply it without downtime:

@@ -47,4 +47,4 @@ Sources: [Cloudflare quick tunnels](https://developers.cloudflare.com/cloudflare
 4. Test everything through Vercel.
 5. Remove the EC2 frontend container, with the owner's approval.
 
-Each step can be undone without touching the database. See [operations](VERCEL_EC2_OPERATIONS.md).
+Steps 1 to 4 were completed on 25 Dec 2026. Each step can be undone without touching the database. See [operations](VERCEL_EC2_OPERATIONS.md).

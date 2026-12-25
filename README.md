@@ -113,7 +113,7 @@ Do not run migrations until `DATABASE_URL` points at Supabase.
 
 ## Deployment
 
-The pilot runs on AWS EC2. See `docs/EC2_DEPLOYMENT.md` for that server and `docs/setup/deployment.md` for deployment in general.
+The frontend runs on Vercel at <https://dellivery-ndr-rescue-pi.vercel.app> and the backend and worker on AWS EC2. Start with `docs/VERCEL_EC2_OPERATIONS.md`. See `docs/EC2_DEPLOYMENT.md` for the server and `docs/setup/deployment.md` for deployment in general.
 
 ## Source material
 
