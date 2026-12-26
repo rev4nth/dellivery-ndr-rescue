@@ -2,6 +2,10 @@ import json
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+import httpx
+
+MAX_BODY = 200_000  # bytes; a normal answer has about two thousand
+
 
 @dataclass(frozen=True)
 class LLMUsage:
@@ -36,6 +40,28 @@ class LLMProvider(Protocol):
     async def generate_json(
         self, model: str, system: str, prompt: str, schema: dict[str, Any], timeout: float
     ) -> LLMResult: ...
+
+
+async def post_json(
+    http: httpx.AsyncClient, path: str, body: dict[str, Any], timeout: float
+) -> httpx.Response:
+    """POST and read the whole answer, but never more than MAX_BODY.
+
+    `timeout` limits each network step. The router limits the sum, because a server that keeps
+    sending something never reaches a limit per step.
+    """
+    try:
+        async with http.stream("POST", path, json=body, timeout=timeout) as response:
+            data = bytearray()
+            async for chunk in response.aiter_bytes():
+                data += chunk
+                if len(data) > MAX_BODY:
+                    raise LLMError("TOO_LONG")
+    except httpx.HTTPError as exc:
+        raise LLMError(type(exc).__name__) from exc
+    # The body is already decompressed, so only the headers we read are kept.
+    headers = {k: v for k, v in response.headers.items() if k == "retry-after"}
+    return httpx.Response(response.status_code, headers=headers, content=bytes(data))
 
 
 def parse_object(text: str) -> dict[str, Any]:

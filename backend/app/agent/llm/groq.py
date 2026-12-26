@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 
-from app.agent.llm.base import LLMError, LLMResult, LLMUsage, parse_object
+from app.agent.llm.base import LLMError, LLMResult, LLMUsage, parse_object, post_json
 
 BASE_URL = "https://api.groq.com/openai/v1"
 MAX_WAIT = 3600.0  # the free plan also has a daily limit
@@ -40,10 +40,7 @@ class GroqProvider:
             body |= {"reasoning_effort": "low", "include_reasoning": False}
         elif "qwen" in model:
             body["reasoning_effort"] = "none"
-        try:
-            response = await self._http.post("/chat/completions", json=body, timeout=timeout)
-        except httpx.HTTPError as exc:
-            raise LLMError(type(exc).__name__) from exc
+        response = await post_json(self._http, "/chat/completions", body, timeout)
         if response.status_code == 400 and "does not match" in response.text[:2000]:
             raise LLMError("BAD_OUTPUT")
         if response.status_code != 200:

@@ -4,7 +4,7 @@ from typing import Any
 
 import httpx
 
-from app.agent.llm.base import LLMError, LLMResult, LLMUsage, parse_object
+from app.agent.llm.base import LLMError, LLMResult, LLMUsage, parse_object, post_json
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
@@ -32,12 +32,9 @@ class GeminiProvider:
                 "maxOutputTokens": 600,
             },
         }
-        try:
-            response = await self._http.post(
-                f"/models/{model}:generateContent", json=body, timeout=timeout
-            )
-        except httpx.HTTPError as exc:
-            raise LLMError(type(exc).__name__) from exc
+        response = await post_json(self._http, f"/models/{model}:generateContent", body, timeout)
+        if response.status_code == 400 and "API_KEY_INVALID" in response.text:
+            raise LLMError("HTTP_401")  # Google answers 400 to a wrong key
         if response.status_code != 200:
             raise LLMError(
                 f"HTTP_{response.status_code}",

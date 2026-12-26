@@ -1,13 +1,12 @@
 """Runs one conversation turn: load, understand, decide, act, persist."""
 
-import asyncio
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import timedelta
 from itertools import takewhile
 from typing import Any
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agent.conversation.agent import Agent
@@ -20,8 +19,6 @@ from app.agent.llm.router import cost_inr
 from app.agent.nlu.redact import redact
 from app.core.clock import now_ist, utcnow
 from app.core.config import get_settings
-from app.core.database import read_db, run_db
-from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.integrations.tms import TmsClient
 from app.models import (
@@ -39,12 +36,12 @@ from app.models.base import new_uuid
 from app.repositories.jobs import JobRepository
 from app.rules.brand import DEFAULT_RULES, BrandRules
 from app.services.brands import rules_from
+from app.services.lease import Lease, take
 from app.services.writeback import WriteResult, execute_write
 from app.workers.jobs import JobType
 
 logger = get_logger(__name__)
 
-LEASE = timedelta(seconds=120)
 LEASE_WAIT_SECONDS = 60.0
 HISTORY = 6
 SILENT_STATES = {State.OPTED_OUT}
@@ -173,14 +170,20 @@ async def handle_customer_message(
     channel: str = "chat",
 ) -> list[str]:
     """Return the replies after every action, including TMS write-back, has finished."""
-    snapshot = await _with_lease(
-        conversation_id, lambda s: _receive(s, conversation_id, text, channel)
+    lease, snapshot = await take(
+        conversation_id,
+        lambda s: _receive(s, conversation_id, text, channel),
+        LEASE_WAIT_SECONDS,
     )
-    silent = snapshot.state in SILENT_STATES
-    if silent or (snapshot.human_takeover and not says_stop(text)):
-        await _release(conversation_id)
+    if _stay_silent(snapshot, text):
+        await lease.close()
         return []
-    return await _take_turn(snapshot, text, client, llm, channel)
+    return await _take_turn(lease, snapshot, text, client, llm, channel)
+
+
+def _stay_silent(snapshot: Snapshot, text: str) -> bool:
+    opted_out = snapshot.state in SILENT_STATES
+    return opted_out or (snapshot.human_takeover and not says_stop(text))
 
 
 def says_stop(text: str) -> bool:
@@ -189,14 +192,20 @@ def says_stop(text: str) -> bool:
 
 
 async def answer_waiting(
-    conversation_id: str, client: TmsClient, llm: LlmRouter | None = None
+    conversation_id: str,
+    client: TmsClient,
+    llm: LlmRouter | None = None,
+    only: set[IntentName] | None = WORTH_ANSWERING,
 ) -> list[str]:
-    """After a hand-back: answer what the customer asked while a person had the conversation."""
-    snapshot, text = await _with_lease(conversation_id, lambda s: _unanswered(s, conversation_id))
-    if not text or snapshot.human_takeover or snapshot.state in SILENT_STATES:
-        await _release(conversation_id)
+    """Answer messages nobody answered: written while a person had the conversation, or left
+    behind by a crash. In the second case `only` is None, because a "yes" counts as well."""
+    lease, (snapshot, text) = await take(
+        conversation_id, lambda s: _unanswered(s, conversation_id), LEASE_WAIT_SECONDS
+    )
+    if not text or _stay_silent(snapshot, text):
+        await lease.close()
         return []
-    return await _take_turn(snapshot, text, client, llm, "chat", only=WORTH_ANSWERING)
+    return await _take_turn(lease, snapshot, text, client, llm, "chat", only)
 
 
 def _unanswered(session: Session, conversation_id: str) -> tuple[Snapshot, str]:
@@ -213,6 +222,7 @@ def _unanswered(session: Session, conversation_id: str) -> tuple[Snapshot, str]:
 
 
 async def _take_turn(
+    lease: Lease,
     snapshot: Snapshot,
     text: str,
     client: TmsClient,
@@ -221,7 +231,6 @@ async def _take_turn(
     only: set[IntentName] | None = None,
 ) -> list[str]:
     """Understand, decide, act and persist. The caller holds the lease; this gives it back."""
-    finished = False
     try:
         context = ReadContext(
             awaiting=_asked_for(snapshot),
@@ -240,16 +249,13 @@ async def _take_turn(
         if snapshot.state == State.CLOSED and intent.name is IntentName.ABUSE:
             outcome = Outcome([], State.CLOSED)
         else:
-            agent = _agent(snapshot, language, client)
+            agent = _agent(lease, snapshot, language, client)
             outcome = await agent.respond(intent)
-        replies = await run_db(
+        return await lease.save(
             lambda s: _finish(s, snapshot, language, outcome, intent, usage, channel)
         )
-        finished = True  # the same transaction released the lease
-        return replies
     finally:
-        if not finished:
-            await _release(snapshot.conversation_id)
+        await lease.close()
 
 
 def _asked_for(snapshot: Snapshot) -> str | None:
@@ -275,59 +281,14 @@ def _public_facts(snapshot: Snapshot) -> dict[str, str]:
     }
 
 
-def _agent(snapshot: Snapshot, language: str, client: TmsClient) -> Agent:
+def _agent(lease: Lease, snapshot: Snapshot, language: str, client: TmsClient) -> Agent:
     facts = snapshot.facts
 
     async def execute(kind: str, payload: dict[str, Any]) -> WriteResult:
+        lease.check()
         return await execute_write(client, facts.case_id, facts.awb, kind, payload)
 
     return Agent(facts, snapshot.memory, language, execute, client.check_pincode)
-
-
-async def _with_lease[T](conversation_id: str, work: Callable[[Session], T]) -> T:
-    """Take the lease and run `work` in one transaction.
-
-    The lease allows one turn at a time per conversation, across the API and worker processes.
-    """
-
-    def attempt(session: Session) -> tuple[bool | None, T | None]:
-        now = utcnow()
-        taken = session.execute(
-            update(Conversation)
-            .where(
-                Conversation.id == conversation_id,
-                or_(Conversation.locked_until.is_(None), Conversation.locked_until < now),
-            )
-            .values(locked_until=now + LEASE)
-            .execution_options(synchronize_session=False)
-        ).rowcount
-        if taken:
-            return True, work(session)
-        exists = session.scalar(select(Conversation.id).where(Conversation.id == conversation_id))
-        return (False if exists else None), None
-
-    waited = 0.0
-    while True:
-        got, result = await run_db(attempt)
-        if got:
-            return result
-        if got is None:
-            raise AppError("NOT_FOUND", "No such conversation", 404)
-        if waited >= LEASE_WAIT_SECONDS:
-            raise AppError("BUSY", "The previous message is still being processed", 409)
-        await asyncio.sleep(0.4)
-        waited += 0.4
-
-
-async def _release(conversation_id: str) -> None:
-    await read_db(  # one statement
-        lambda s: s.execute(
-            update(Conversation)
-            .where(Conversation.id == conversation_id)
-            .values(locked_until=None)
-            .execution_options(synchronize_session=False)
-        )
-    )
 
 
 def _load(session: Session, conversation_id: str) -> tuple[Conversation, NdrCase, Snapshot]:
@@ -405,7 +366,6 @@ def _finish(
         .join(NdrCase, Conversation.case_id == NdrCase.id)
         .where(Conversation.id == snapshot.conversation_id)
     ).one()
-    conversation.locked_until = None
     if intent is not None:
         conversation.last_intent = intent.name
         detail = {
@@ -517,9 +477,11 @@ def record_usage(session: Session, conversation_id: str, usage: list[LLMUsage]) 
 
 async def retry_pending_write(conversation_id: str, client: TmsClient) -> bool:
     """Finish a write the customer already confirmed. Returns False if it is still unsettled."""
-    snapshot = await _with_lease(conversation_id, lambda s: _load(s, conversation_id)[2])
+    lease, snapshot = await take(
+        conversation_id, lambda s: _load(s, conversation_id)[2], LEASE_WAIT_SECONDS
+    )
     try:
-        agent = _agent(snapshot, snapshot.language, client)
+        agent = _agent(lease, snapshot, snapshot.language, client)
         if snapshot.state == State.OPTED_OUT:
             result = await agent.execute("opt_out", {})
             outcome = Outcome([], State.OPTED_OUT, "opted_out")
@@ -531,10 +493,10 @@ async def retry_pending_write(conversation_id: str, client: TmsClient) -> bool:
                 return False
         else:
             return True
-        await run_db(lambda s: _finish(s, snapshot, snapshot.language, outcome))
+        await lease.save(lambda s: _finish(s, snapshot, snapshot.language, outcome))
         return True
     finally:
-        await _release(conversation_id)
+        await lease.close()
 
 
 def send_reminder(

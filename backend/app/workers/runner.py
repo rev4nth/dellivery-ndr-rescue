@@ -16,7 +16,7 @@ from app.core.redis import close_state
 from app.integrations.tms import TmsClient, build_tms_client_config
 from app.models import Action, BackgroundJob, Conversation, NdrCase
 from app.repositories.jobs import JobRepository
-from app.services.conversations import retry_pending_write
+from app.services.conversations import answer_waiting, retry_pending_write
 from app.services.ingestion import poll_open_ndrs
 from app.services.outreach import run_escalation_batch, run_outreach_batch, run_reminder_batch
 from app.services.voice import close_stale_calls
@@ -53,6 +53,7 @@ async def job_loop(client: TmsClient) -> None:
             await run_db(sweep_abandoned_writes)
             await run_db(close_stale_calls)
             worked += await retry_writes(client)
+            worked += await answer_crashed_turns(client)
         except Exception as exc:  # noqa: BLE001
             logger.error("write retry failed: %s", type(exc).__name__)
         if not worked:
@@ -104,6 +105,29 @@ async def retry_writes(client: TmsClient) -> int:
 
         await run_db(close)
     return len(jobs)
+
+
+async def answer_crashed_turns(client: TmsClient) -> int:
+    """A finished turn clears its lease. One that ended by itself belongs to a dead process, so
+    the customer never got an answer. TMS writes stay single: the idempotency key is stored."""
+    expired = utcnow() - timedelta(seconds=5)
+    found = await run_db(
+        lambda s: list(
+            s.scalars(
+                select(Conversation.id)
+                .join(NdrCase, NdrCase.id == Conversation.case_id)
+                .where(Conversation.locked_until < expired, NdrCase.source == "pilot")
+                .limit(5)
+            )
+        )
+    )
+    for conversation_id in found:
+        logger.warning("answering a message left behind by a crash")
+        try:
+            await answer_waiting(conversation_id, client, only=None)
+        except Exception as exc:  # noqa: BLE001 - the others still get their answer
+            logger.error("crashed turn not answered: %s", type(exc).__name__)
+    return len(found)
 
 
 async def main() -> int:

@@ -5,8 +5,9 @@ Each model gets one attempt per message: the retry is the next model, because a 
 waiting and an overloaded model rarely recovers within a second.
 """
 
+import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Any
@@ -31,6 +32,7 @@ PRICES = {
     "qwen/qwen3.8-27b": (0.80, 4.00),
 }
 MIN_ATTEMPT_SECONDS = 1.5
+RECORD_SECONDS = 0.1  # kept free, so that a cancelled last attempt is still recorded
 
 
 def cost_inr(usage: LLMUsage, usd_inr: float) -> float:
@@ -68,16 +70,35 @@ class LlmRouter:
         schema: dict[str, Any],
         usable: Callable[[dict[str, Any]], bool] = bool,
     ) -> tuple[LLMResult | None, list[LLMUsage]]:
-        """Return the first usable answer plus a usage record for every attempt."""
+        """Return the first usable answer plus a usage record for every attempt.
+
+        `budget` is a hard limit for everything in here: connecting, reading, all models and the
+        shared state. When it is spent, the running request is cancelled.
+        """
         attempts: list[LLMUsage] = []
         if not self.routes:
             return None, attempts
+        try:
+            async with asyncio.timeout(self.budget):
+                return await self._first_answer(system, prompt, schema, usable, attempts), attempts
+        except TimeoutError:
+            logger.warning("AI budget of %.0fs is spent", self.budget)
+            return None, attempts
+
+    async def _first_answer(
+        self,
+        system: str,
+        prompt: str,
+        schema: dict[str, Any],
+        usable: Callable[[dict[str, Any]], bool],
+        attempts: list[LLMUsage],
+    ) -> LLMResult | None:
         started = time.monotonic()
         await self.breaker.refresh(route.name for route in self.routes)
         unreachable: set[str] = set()
         for route in self.routes:
             now = time.monotonic()
-            left = self.budget - (now - started)
+            left = self.budget - RECORD_SECONDS - (now - started)
             if left < min(MIN_ATTEMPT_SECONDS, self.timeout):
                 break
             limit = min(self.timeout, left)
@@ -86,8 +107,8 @@ class LlmRouter:
             if not await self.breaker.admit(route.name, limit + 1):
                 continue
             try:
-                result = await route.provider.generate_json(
-                    route.model, system, prompt, schema, limit
+                result = await _within(
+                    limit, route.provider.generate_json(route.model, system, prompt, schema, limit)
                 )
             except LLMError as exc:
                 latency = int((time.monotonic() - now) * 1000)
@@ -105,9 +126,9 @@ class LlmRouter:
             await self.breaker.succeeded(route.name)
             if usable(result.data):
                 attempts.append(result.usage)
-                return result, attempts
+                return result
             attempts.append(replace(result.usage, ok=False, error="INVALID_OUTPUT"))
-        return None, attempts
+        return None
 
     async def health(self) -> list[dict[str, Any]]:
         """The state of every model, in the order they are tried."""
@@ -120,6 +141,15 @@ class LlmRouter:
             }
             for route in self.routes
         ]
+
+
+async def _within(seconds: float, answer: Awaitable[LLMResult]) -> LLMResult:
+    """Cancel an attempt that takes too long, even if the provider keeps sending something."""
+    try:
+        async with asyncio.timeout(seconds):
+            return await answer
+    except TimeoutError as exc:
+        raise LLMError("DEADLINE") from exc
 
 
 def _names(*lists: str) -> list[str]:

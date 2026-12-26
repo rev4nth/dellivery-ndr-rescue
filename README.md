@@ -134,7 +134,7 @@ More in [ARCHITECTURE.md](ARCHITECTURE.md) and the [discovery note](docs/discove
 
 ## Redis and AI fallback
 
-**Order of AI providers:** Gemini, then Groq, then a second Gemini model, then the local rules. All of them share one time budget of 9 seconds per message. A model that fails is left alone for longer each time, and a single request tests it before the others return. Every answer is checked against a fixed schema, and dates, pincodes and consent are always checked by code.
+**Order of AI providers:** Gemini, then Groq, then a second Gemini model, then the local rules. All of them share one hard limit of 9 seconds per message. A model that fails is left alone for longer each time, and a single request tests it before the others return. Every answer is checked against a fixed schema, and dates, pincodes and consent are always checked by code.
 
 **What Redis does:**
 
@@ -184,7 +184,7 @@ All results are from 25 December 2026.
 | Unconfirmed actions or duplicate bookings in that test | None |
 | Scenarios on the live system, checked in the TMS | 29 of 29 |
 | Official samples | 300 of 300, but the rules were written with them open |
-| Backend tests | 820 passed |
+| Backend tests | 940 passed |
 | Frontend tests | 21 passed |
 | Browser tests | 34 passed |
 
@@ -192,8 +192,8 @@ What the automated tests cover:
 
 - **TMS failures:** lost answers, timeouts, HTTP 500 and 429, a change that was not kept, repeated requests. Always one booking, or an honest "not confirmed".
 - **Conversations:** four languages, typos, addresses in pieces, two requests in one message, changes of mind, discounts, STOP, prompt injection.
-- **Failures:** Gemini or Groq down, slow, over the limit or answering nonsense; Redis lost at any moment, also in the middle of a TMS write; several processes sharing one TMS limit.
-- **Privacy:** none of the 2,000 official addresses reaches the model, and nothing personal is logged.
+- **Failures:** Gemini or Groq down, slow, over the limit, answering nonsense or never finishing an answer; a process killed in the middle of a message; Redis lost at any moment, also in the middle of a TMS write; several processes sharing one TMS limit.
+- **Privacy:** names in Hindi, Tamil and other scripts are masked; none of the 2,000 official addresses reaches the model, and nothing personal is logged.
 - **Desk:** one operator per chat, STOP during a takeover, messages answered after a hand-back.
 - **Browser:** sign-in, filters, takeover, customer chat in three languages, simulated call and how it ends, seven screen widths, accessibility.
 
