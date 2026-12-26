@@ -277,8 +277,8 @@ The TMS rows come from a simulation in which one minute lasts six seconds.
 
 | Area | What was checked | Result |
 |---|---|---|
-| Evaluation API | 29 scenarios in four languages through the two endpoints | 29 of 29 |
-| Evaluation API | 24 new conversations with keys of the new sandbox, and the same 24 with keys of the old one | See below |
+| Evaluation API | 29 scenarios in four languages, with keys of the new and of the old sandbox | 29 of 29 with each |
+| Evaluation API | 24 new conversations, with keys of the new and of the old sandbox | 24 of 24 with each. The first run missed one, "हाँ, यही ठीक रहेगा" ("yes, that is fine"), which is fixed |
 | Agent | First message for each reason, Sunday, typos, slot, changed slot, questions | Pass |
 | Languages | Hinglish, Hindi and Tamil: understood, answered in the same script, booked | Pass |
 | Address | Short pincode, pincode without service, address and slot saved | Pass |
@@ -302,7 +302,7 @@ Not tested on the live system: a real microphone, and the reminder on the new sa
 | The same, when no AI model answers | 18 of 20 right |
 | Unconfirmed actions or duplicate bookings in that test | None |
 | Official samples | 300 of 300, but the rules were written with them open |
-| Backend tests | 952 passed |
+| Backend tests | 979 passed |
 | Frontend tests | 21 passed |
 | Browser tests | 34 passed |
 
