@@ -10,7 +10,7 @@ from app.models import BackgroundJob, Conversation, Message, NdrCase, Shipment
 from app.services.conversations import handle_customer_message
 from app.services.ingestion import store_events
 from app.services.outreach import run_escalation_batch, run_outreach_batch, run_reminder_batch
-from tests.support.fake_tms import FakeTms
+from tests.support.fake_tms import FakeTms, make_ndr
 
 
 @pytest.fixture
@@ -70,3 +70,16 @@ async def test_recent_reply_postpones_the_reminder(fake) -> None:
         lambda s: s.scalar(select(BackgroundJob).where(BackgroundJob.job_type == "reminder"))
     )
     assert job.status == "pending"
+
+
+async def test_a_stop_still_counts_after_the_old_cases_are_archived(fake) -> None:
+    """The TMS sandbox moved on 26 Dec 2026, so the same customers arrive again as new cases."""
+    await run_db(run_outreach_batch)
+    cid = await run_db(lambda s: s.scalar(select(Conversation.id)))
+    await handle_customer_message(cid, "STOP", fake.client(), LlmRouter([], 1))
+    await run_db(lambda s: s.execute(update(NdrCase).values(source="archive")))
+    again = make_ndr(7)  # the same phone number, a new shipment
+    await run_db(lambda s: store_events(s, [again]))
+    before = await bodies()
+    await run_db(run_outreach_batch)
+    assert await bodies() == before

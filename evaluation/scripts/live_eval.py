@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-TMS = "https://d2fx6o52qv8n2b.cloudfront.net"
+TMS = "https://em6eedf3kv.ap-south-1.awsapprunner.com"
 IST = timezone(timedelta(hours=5, minutes=30))
 TODAY = datetime.now(IST).date()
 DAY_WORDS = {

@@ -86,6 +86,7 @@ class NdrCase(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="ingested")
     resolution: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # "pilot" for the desk's own TMS key, "eval" for cases started through the evaluation hooks.
+    # "archive" for pilot cases of a TMS address that no longer exists; the console hides them.
     source: Mapped[str] = mapped_column(
         String(16), nullable=False, default="pilot", server_default="pilot"
     )

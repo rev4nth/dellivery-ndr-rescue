@@ -68,10 +68,10 @@ The agent books from today to three days ahead, never on a Sunday. If "monday" i
 Get a sandbox key and a parcel from the TMS:
 
 ```bash
-curl -X POST https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbox/tenants \
+curl -X POST https://em6eedf3kv.ap-south-1.awsapprunner.com/v1/sandbox/tenants \
   -H "Content-Type: application/json" -d '{"name":"review"}'
 
-curl "https://d2fx6o52qv8n2b.cloudfront.net/v1/ndr?status=open&page=1&per_page=5" \
+curl "https://em6eedf3kv.ap-south-1.awsapprunner.com/v1/ndr?status=open&page=1&per_page=5" \
   -H "Authorization: Bearer <api_key>"
 ```
 
@@ -184,7 +184,7 @@ All results are from 25 December 2026.
 | Unconfirmed actions or duplicate bookings in that test | None |
 | Scenarios on the live system, checked in the TMS | 29 of 29 |
 | Official samples | 300 of 300, but the rules were written with them open |
-| Backend tests | 940 passed |
+| Backend tests | 941 passed |
 | Frontend tests | 21 passed |
 | Browser tests | 34 passed |
 

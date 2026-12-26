@@ -437,7 +437,7 @@ def stopped_phones(session: Session, phones: Iterable[str]) -> set[str]:
             select(Customer.phone_e164)
             .join(OptOut, OptOut.customer_id == Customer.id)
             .join(NdrCase, NdrCase.shipment_id == OptOut.shipment_id)
-            .where(Customer.phone_e164.in_(set(phones)), NdrCase.source == "pilot")
+            .where(Customer.phone_e164.in_(set(phones)), NdrCase.source != "eval")
         )
     )
 
