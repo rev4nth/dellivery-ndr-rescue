@@ -126,11 +126,37 @@ flowchart LR
 - **Nothing without a yes.** The agent repeats what it will do and waits. Only STOP works at once.
 - **No double bookings.** The idempotency key is stored before a write is sent. A retry uses the same key, and the shipment is read back before the customer is told. If that fails, a person gets the case.
 - **Three readers.** Gemini reads what the local rules cannot. If it is slow, down or over its limit, Groq takes over within the same message. If both fail, the rules carry on alone. Only Gemini may word an answer; Groq only says what the customer means.
-- **Redis helps, but nothing depends on it.** It shares the TMS limit between processes with customers first, shares which AI model is down, keeps evaluation chats alive while the backend is replaced, and caches the metrics. Every fact stays in PostgreSQL. If Redis goes away, each process works alone.
+- **Redis helps, but nothing depends on it.** See [Redis and AI fallback](#redis-and-ai-fallback).
 - **Private.** Only words from a safe list are sent to an AI model. Names, phones and addresses are masked there and kept out of the logs.
 - **No spam.** One reminder, then the desk. A brand can add one simulated call in between.
 
 More in [ARCHITECTURE.md](ARCHITECTURE.md) and the [discovery note](docs/discovery.md).
+
+## Redis and AI fallback
+
+**Order of AI providers:** Gemini, then Groq, then a second Gemini model, then the local rules. All of them share one time budget of 9 seconds per message. A model that fails is left alone for longer each time, and a single request tests it before the others return. Every answer is checked against a fixed schema, and dates, pincodes and consent are always checked by code.
+
+**What Redis does:**
+
+| Use | Why |
+|---|---|
+| One TMS limit for all processes, customers first | The TMS allows 30 requests a minute. With fixed shares, customers waited while the worker was polling. |
+| Shared state of each AI model | Every process knows at once that a model is down, also after a restart. |
+| Encrypted keys of running evaluation chats, for 6 hours | A chat continues when the backend is replaced. |
+| Metrics cache, 15 seconds | The console opens faster. |
+
+**What stays in PostgreSQL:** cases, messages, jobs, conversation locks, idempotency keys and opt-outs. Losing Redis loses none of them. No customer data is stored in Redis.
+
+**Measured** with `evaluation/scripts/bench_resilience.py`:
+
+| | Without | With |
+|---|---|---|
+| Customers' 20th TMS call while the worker is busy | 61 s | 35 s |
+| Customers' 40th TMS call | 182 s | 94 s |
+| A question asked while Gemini is down | Not understood | Understood in 0.6 s |
+| Metrics, from a development PC | 1.27 s | 0.03 s |
+
+The TMS rows come from a simulation in which one minute lasts six seconds.
 
 ## What was asked and where it is
 
