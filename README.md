@@ -287,7 +287,7 @@ Not tested on the live system: a real microphone, and the reminder on the new sa
 | The same, when no AI model answers | 18 of 20 right |
 | Unconfirmed actions or duplicate bookings in that test | None |
 | Official samples | 300 of 300, but the rules were written with them open |
-| Backend tests | 941 passed |
+| Backend tests | 943 passed |
 | Frontend tests | 21 passed |
 | Browser tests | 34 passed |
 

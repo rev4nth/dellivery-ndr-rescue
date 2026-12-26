@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import run_db
 from app.core.errors import AppError
-from app.integrations.tms import TmsRejected, TmsUnavailable
+from app.integrations.tms import TmsClient, TmsRejected, TmsUnavailable
 from app.integrations.tms.registry import client_for_key
 from app.models import BrandSettings, Conversation, Customer, NdrCase, Shipment
 from app.services import eval_keys
@@ -20,9 +20,8 @@ from app.services.writeback import apply_shipment_state
 
 
 async def start(awb: str, api_key: str) -> tuple[str, list[str]]:
-    client = client_for_key(api_key)
     try:
-        ndr, shipment = await asyncio.gather(client.get_ndr(awb), client.get_shipment(awb))
+        base_url, ndr, shipment = await _find(awb, api_key)
     except TmsRejected as exc:
         status = 401 if exc.status == 401 else 404
         raise AppError(exc.code or "TMS_REJECTED", "The TMS rejected this request", status) from exc
@@ -31,7 +30,7 @@ async def start(awb: str, api_key: str) -> tuple[str, list[str]]:
     if ndr is None:
         raise AppError("NOT_FOUND", "No NDR for this AWB", 404)
 
-    pilot = api_key == get_settings().tms_api_key
+    pilot = api_key == get_settings().tms_api_key and not base_url
 
     def create(session: Session) -> tuple[str, list[str]]:
         store_events(session, [ndr], source="pilot" if pilot else "eval", outreach=False)
@@ -57,12 +56,32 @@ async def start(awb: str, api_key: str) -> tuple[str, list[str]]:
         conversation_id, messages = await run_db(create)
     except IntegrityError:  # another start for this AWB won the race; now its rows exist
         conversation_id, messages = await run_db(create)
-    await eval_keys.remember(conversation_id, api_key)
+    await eval_keys.remember(conversation_id, f"{api_key} {base_url}".strip())
     return conversation_id, messages
 
 
 async def deliver(conversation_id: str, text: str) -> list[str]:
-    api_key = await eval_keys.recall(conversation_id)
-    if api_key is None:
+    saved = await eval_keys.recall(conversation_id)
+    if saved is None:
         raise AppError("NOT_FOUND", "No active evaluation conversation with this id", 404)
-    return await handle_customer_message(conversation_id, text, client_for_key(api_key))
+    api_key, _, base_url = saved.partition(" ")
+    return await handle_customer_message(conversation_id, text, _client(api_key, base_url))
+
+
+def _client(api_key: str, base_url: str) -> TmsClient:
+    return client_for_key(api_key, base_url=base_url) if base_url else client_for_key(api_key)
+
+
+async def _find(awb: str, api_key: str) -> tuple[str, dict | None, dict]:
+    """Read the parcel where this key is valid: the usual TMS, or the extra one if it is set.
+    Returns an empty address for the usual one."""
+    extra = get_settings().tms_eval_extra_url
+    for base_url in ("", extra) if extra else ("",):
+        client = _client(api_key, base_url)
+        try:
+            ndr, shipment = await asyncio.gather(client.get_ndr(awb), client.get_shipment(awb))
+            return base_url, ndr, shipment
+        except TmsRejected as exc:
+            if exc.status != 401 or base_url == extra:
+                raise
+    raise AssertionError("unreachable")

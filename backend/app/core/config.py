@@ -43,6 +43,8 @@ class Settings(BaseSettings):
 
     tms_base_url: str = ""
     tms_api_key: str = ""
+    # A second TMS address whose keys the evaluation hooks also accept. The sandbox moved once.
+    tms_eval_extra_url: str = ""
     eval_hooks_enabled: bool = False
     # 30 rpm per key is shared by two processes. With Redis they share it live and customers go
     # first. Without Redis each keeps to this fixed part.

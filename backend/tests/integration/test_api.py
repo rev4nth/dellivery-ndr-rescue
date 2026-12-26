@@ -11,6 +11,7 @@ from app.agent.llm.router import Route
 from app.core import database
 from app.core.config import get_settings
 from app.core.redis import SharedState
+from app.integrations.tms import TmsClient, TmsClientConfig
 from app.services import conversations, eval_keys, evaluation, metrics
 from tests.support.fake_tms import FakeTms, make_ndr
 
@@ -261,3 +262,41 @@ def test_the_worker_status_keeps_its_fields_and_adds_the_new_ones(api, monkeypat
     assert (gemini["name"], gemini["recent_calls"], gemini["recent_ok"]) == ("gemini", 1, 0)
     assert gemini["models"][0]["state"] == "paused"
     assert gemini["models"][0]["reason"] == "HTTP_429"
+
+
+# -- a key from the other TMS address ------------------------------------------------------
+
+
+@pytest.fixture
+def two_sandboxes(api, monkeypatch):
+    """The key is only valid at the second address."""
+    refused = httpx.MockTransport(lambda _: httpx.Response(401, json={"error": {"code": "NO"}}))
+    asked = []
+
+    def client(key, base_url=""):
+        asked.append(base_url)
+        if base_url == "https://second":
+            return api.fake.client()
+        return TmsClient(TmsClientConfig("https://first", key), transport=refused)
+
+    monkeypatch.setattr(evaluation, "client_for_key", client)
+    return asked
+
+
+def test_a_key_of_the_second_address_works_for_the_whole_chat(
+    api, two_sandboxes, monkeypatch
+) -> None:
+    monkeypatch.setenv("TMS_EVAL_EXTRA_URL", "https://second")
+    get_settings.cache_clear()
+    started = api.post("/api/eval/conversations", json=START)
+    assert started.status_code == 200
+    url = f"/api/eval/conversations/{started.json()['conversation_id']}/messages"
+    api.post(url, json={"text": "I never ordered this. Cancel it."})
+    api.post(url, json={"text": "yes"})
+    assert api.fake.events("DLVT000000") == ["RTO_CONFIRMED"]
+    assert two_sandboxes == ["", "https://second", "https://second", "https://second"]
+
+
+def test_a_wrong_key_is_still_refused(api, two_sandboxes) -> None:
+    assert api.post("/api/eval/conversations", json=START).status_code == 401
+    assert two_sandboxes == [""]
