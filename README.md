@@ -20,12 +20,72 @@ The token is a demo token for reviewers. It opens the whole console, but it cann
 ### Five-minute tour
 
 1. **Sign in** with the token above.
-2. Open **NDR cases**, choose the status "Needs the desk", and click a case, then **Open conversation**.
+2. Open **NDR cases**, click any case without an outcome, then **Open conversation**.
 3. Click **Customer view**. This is what the customer sees. Keep both windows open.
 4. Write as the customer. Pick any line from [Scenarios to try](#scenarios-to-try) and use a new case for each one.
 5. Back in the console, open **Timeline** to see every step, including the TMS confirmation.
 6. Click **Take over** and write to the customer. The agent stays silent, but `STOP` still works. Send `monday evening` as the customer, then click **Hand back**: the agent answers it.
 7. In Chrome, click **Simulated call** and answer it in the customer window. After the booking the agent asks if you need anything else. Say "no, that's all" and it says goodbye and hangs up. It also hangs up if you say "bye" or stay silent.
+
+## Features
+
+Everything in this list is live.
+
+### The customer's chat
+
+- WhatsApp-style web chat with Yes and No buttons in the customer's language. Works on a phone.
+- **English, Hindi, Hinglish and Tamil**, in Latin, Devanagari and Tamil script. The agent follows the customer when they switch.
+- A different first message for each failure reason: not reachable, wrong address, asked for later, refused, cash not ready.
+- **New delivery slot:** understands `kal shaam`, `monday evening`, `after 6` and typos. Checks Sundays and the three-day limit.
+- **Corrected address:** asks for house number, landmark and pincode, in one message or in pieces. The pincode is checked with the TMS before it is used.
+- **Switch to online payment:** explains it first, then sends the payment link from the TMS.
+- **Return to the brand:** for "never ordered" and "don't want it", after a clear yes.
+- Several requests in one message, changes of mind, and new requests after a booking.
+- One reminder if there is no answer, then the case goes to the desk.
+
+### Simulated voice call (bonus)
+
+- Rings in the customer's chat page. Listens and speaks in the browser. No phone is dialled.
+- Uses the same agent, so the same rules and the same yes apply.
+- Asks "anything else?", says goodbye and hangs up. Also ends on "bye", on silence and when the customer is busy. "Yes, bye" still books.
+- Addresses are typed, never spoken. The desk can start a call, and a brand can turn on one automatic call after the reminder.
+
+### Safe updates in the TMS
+
+- Nothing is written without a yes, except STOP.
+- **No double bookings:** one stored key per action, also after lost answers, timeouts, restarts and crashes.
+- Every write is read back before the customer is told. If the TMS cannot confirm it, the customer hears exactly that, the worker retries, and the desk gets the case.
+- Retries with growing pauses, 30 requests a minute shared by all processes, and paging that resumes where it stopped.
+
+### Safety and privacy
+
+- **STOP** in all four languages works at once, also during a takeover, and also for later parcels of the same customer. "Message not received" is not a STOP.
+- No discounts, refunds, gifts or delivery promises, even when pushed.
+- Instructions hidden in a message ("ignore your rules") change nothing. Abuse is closed politely.
+- Names, phones, emails and addresses are masked in every script before a message reaches an AI model, and kept out of the logs.
+- The console shows masked phones and short names. The chat link shows no phone number or address.
+
+### Operations console
+
+- **Overview:** received, contacted, replied, resolved, rescued, waiting cases, activity, and the health of the database, worker, TMS poll, queue, Redis, Gemini and Groq.
+- **NDR cases:** live list with search by AWB or NDR ID and filters for status, reason, language, brand and date.
+- **Conversations:** chat, shipment and everything the agent has collected, side by side.
+- **Timeline:** every step of a shipment, from the failed delivery to the TMS confirmation, with filters for customer, TMS and desk.
+- **Human takeover:** one operator at a time, with a reason, messages to the customer and internal notes. After "Hand back" the agent answers what is still open.
+- **Analytics:** the client's targets, outcomes, time to resolve, results by reason, language and brand, how messages were read, and the cost per rescued parcel in rupees.
+- **Brand settings:** tone, allowed actions, reply languages and the automatic call, per brand.
+- Sign-in with an operator token, and a demo token that cannot change brand settings.
+
+### Reliability
+
+- Two AI providers and local rules, with a hard limit of 9 seconds per message.
+- One message at a time per chat. After a crash the chat is free again within about 20 seconds, and the worker answers what was left open.
+- Redis is optional. Updates run without downtime. A host check runs every five minutes.
+
+### For evaluators
+
+- The two evaluation endpoints from the brief, switched on with `EVAL_HOOKS_ENABLED`. Their conversations are kept apart from the pilot figures.
+- An evaluation on the 300 official samples, 140 more conversations written for this project, and 29 scenarios for the live system.
 
 ## Scenarios to try
 
@@ -105,7 +165,7 @@ What the customer sees:
 |---|---|---|
 | ![Hinglish chat](screenshots/09-chat-hinglish.png) | ![Tamil chat](screenshots/10-chat-tamil.png) | ![Incoming call](screenshots/11-voice-call.png) |
 
-The pictures show test data.
+The pictures were taken on the live system on 26 December 2026. The customers are invented, and the replies are test chats.
 
 ## How it works
 
@@ -175,14 +235,35 @@ The TMS rows come from a simulation in which one minute lasts six seconds.
 
 ## Quality, stated honestly
 
-All results are from 25 December 2026.
+### Tested on the live system
+
+26 December 2026, on the deployed version and the new TMS sandbox. Bookings and changes were checked in the TMS itself.
+
+| Area | What was checked | Result |
+|---|---|---|
+| Evaluation API | 29 scenarios in four languages through the two endpoints | 29 of 29 |
+| Agent | First message for each reason, Sunday, typos, slot, changed slot, questions | Pass |
+| Languages | Hinglish, Hindi and Tamil: understood, answered in the same script, booked | Pass |
+| Address | Short pincode, pincode without service, address and slot saved | Pass |
+| Payment and return | Explained first, payment link, return, change of mind to the desk | Pass |
+| Safety | Discount, gift, injected instructions, abuse, STOP, silence after STOP | Pass |
+| Voice call | Ring, answer, book, "anything else?", goodbye, decline. Text stood in for speech | Pass |
+| Desk | Takeover, second operator refused, message, note, hand-back, person requested | Pass |
+| Console | 2,000 cases, paging, search, filters, timeline, activity, analytics, brand settings | Pass |
+| Access and privacy | Missing and wrong token, demo limits, unknown chat link, masked data, logs | Pass |
+| Browser | Every page on desktop and phone size | No errors, nothing cut off |
+
+Replies usually took 4 to 5 seconds. With four chats and the worker using one TMS key at the same moment, the slowest took 33 seconds, because the TMS allows 30 requests a minute.
+
+Not tested on the live system: a real microphone, and the reminder on the new sandbox, which is due four hours after the first message. On the old sandbox all 2,000 reminders were handled.
+
+### Tested offline
 
 | Check | Result |
 |---|---|
-| New conversations the agent had never seen, with Gemini | 19 of 20 right |
-| The same, when Gemini does not answer | 18 of 20 right |
+| New conversations the agent had never seen, with Gemini (25 December) | 19 of 20 right |
+| The same, when no AI model answers | 18 of 20 right |
 | Unconfirmed actions or duplicate bookings in that test | None |
-| Scenarios on the live system, checked in the TMS | 29 of 29 |
 | Official samples | 300 of 300, but the rules were written with them open |
 | Backend tests | 941 passed |
 | Frontend tests | 21 passed |
