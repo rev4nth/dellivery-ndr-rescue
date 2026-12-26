@@ -247,13 +247,13 @@ The TMS rows come from a simulation in which one minute lasts six seconds.
 | Address | Short pincode, pincode without service, address and slot saved | Pass |
 | Payment and return | Explained first, payment link, return, change of mind to the desk | Pass |
 | Safety | Discount, gift, injected instructions, abuse, STOP, silence after STOP | Pass |
-| Voice call | Ring, answer, book, "anything else?", goodbye, decline. Text stood in for speech | Pass |
+| Voice call | Ring, answer, book, "anything else?", goodbye, decline. A full call took 21 seconds. Text stood in for speech | Pass |
 | Desk | Takeover, second operator refused, message, note, hand-back, person requested | Pass |
 | Console | 2,000 cases, paging, search, filters, timeline, activity, analytics, brand settings | Pass |
 | Access and privacy | Missing and wrong token, demo limits, unknown chat link, masked data, logs | Pass |
 | Browser | Every page on desktop and phone size | No errors, nothing cut off |
 
-Replies usually took 4 to 5 seconds. With four chats and the worker using one TMS key at the same moment, the slowest took 33 seconds, because the TMS allows 30 requests a minute.
+Replies usually took 4 to 5 seconds. With five chats and the worker using one TMS key at the same moment, the slowest took 52 seconds, because the TMS allows 30 requests a minute.
 
 Not tested on the live system: a real microphone, and the reminder on the new sandbox, which is due four hours after the first message. On the old sandbox all 2,000 reminders were handled.
 
