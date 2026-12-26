@@ -187,16 +187,21 @@ The pictures were taken on the live system on 26 December 2026. The customers ar
 ## How it works
 
 ```mermaid
-flowchart LR
-  TMS[Dellivery TMS] -->|polled every 2 minutes| W[Worker]
-  W --> DB[(Supabase)]
-  C[Customer chat] --> API[FastAPI backend]
-  O[Operations console] --> API
-  API --> DB
-  API -->|masked text| G[Gemini, then Groq]
-  API <-.->|limits and shared state| R[(Redis, optional)]
+flowchart TB
+  C[Customer chat<br/>Vercel] --> API[FastAPI backend<br/>AWS EC2]
+  O[Operations console<br/>Vercel] --> API
+  API -->|masked text, when the<br/>local rules are not sure| AI
+  subgraph AI[Reading a message, 9 seconds at most]
+    direction LR
+    G[1. Gemini<br/>main model] -->|slow, down or<br/>over its limit| Q[2. Groq<br/>fallback model]
+    Q -->|also fails| L[3. Local rules<br/>carry on alone]
+  end
+  API -->|write, then read back| TMS[Dellivery TMS]
+  TMS -->|failed deliveries,<br/>polled every 2 minutes| W[Background worker<br/>AWS EC2]
+  API --> DB[(Supabase PostgreSQL<br/>all facts)]
+  W --> DB
+  API <-.-> R[(Redis, optional<br/>shared limits and state)]
   W <-.-> R
-  API -->|write, then read back| TMS
 ```
 
 - **Right conversation for each reason.** Not reachable, wrong address, asked for later, refused and cash not ready each start differently.

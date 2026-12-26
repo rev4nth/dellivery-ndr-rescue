@@ -9,29 +9,22 @@ The controlling rule:
 ## Runtime view
 
 ```mermaid
-flowchart LR
-  TMS[Dellivery TMS sandbox]
-  Worker[Background worker]
-  API[FastAPI modular monolith]
-  DB[(Supabase PostgreSQL)]
-  Agent[Conversation agent]
-  Rules[Business rules engine]
-  UI[Next.js ops console]
-  Eval[Evaluation endpoints]
-  LLM[Gemini, then Groq]
-  Redis[(Redis, optional)]
-
-  TMS -->|poll NDR feed| Worker
+flowchart TB
+  UI[Next.js console and<br/>customer chat, Vercel] -->|REST, polled| API
+  Eval[Evaluation endpoints] --> API[FastAPI modular monolith<br/>AWS EC2]
+  API --> Agent[Conversation agent]
+  Agent -->|masked text, when the<br/>local rules are not sure| AI
+  subgraph AI[Reading a message, 9 seconds at most]
+    direction LR
+    G[1. Gemini<br/>main model] -->|slow, down or<br/>over its limit| Q[2. Groq<br/>fallback model]
+    Q -->|also fails| L[3. Local rules<br/>carry on alone]
+  end
+  Agent --> Rules[Business rules engine]
+  Rules -->|confirmed writes,<br/>then read back| TMS[Dellivery TMS sandbox]
+  TMS -->|poll NDR feed| Worker[Background worker<br/>AWS EC2]
+  API --> DB[(Supabase PostgreSQL)]
   Worker --> DB
-  API --> DB
-  Eval --> API
-  UI -->|REST, polled| API
-  API --> Agent
-  Agent -->|masked text| LLM
-  Agent --> Rules
-  Rules -->|confirmed writes| TMS
-  API --> TMS
-  API <-.->|TMS limit, AI state, cache| Redis
+  API <-.->|TMS limit, AI state, cache| Redis[(Redis, optional)]
   Worker <-.->|TMS limit| Redis
 ```
 
