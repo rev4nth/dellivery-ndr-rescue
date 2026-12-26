@@ -97,6 +97,8 @@ async def _find(awb: str, api_key: str) -> tuple[str, dict | None, dict]:
     finally:
         for task in tasks:
             task.cancel()
+            # The slower answer is not needed; without this its error would be logged as lost.
+            task.add_done_callback(lambda done: done.cancelled() or done.exception())
     # The most useful answer first: the key works but the parcel is unknown, then "try again
     # later", and "wrong key" only if every address said so.
     raise min(problems, key=_usefulness)

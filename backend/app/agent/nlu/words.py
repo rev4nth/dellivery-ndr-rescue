@@ -227,6 +227,22 @@ YES_TOKENS |= YES_CORE | set(
     भाई भैया सर मैडम दें दीजिये करें बुक
     pannunga pannidunga podunga பண்ணுங்க பண்ணுங்கள் செய்யுங்க பண்ணிடுங்க அண்ணா சார்""".split()
 )
+# May follow an opening yes without changing it: "yes, that will be fine". Closed on purpose. No
+# "but", no question words, and no verbs of sending or coming: after "shall I send it back?",
+# "haan bhej do" could mean either.
+AGREEING = YES_TOKENS | set(
+    """that that'll this it its it's will would be is all the same time day slot suits suit works
+    work fine with to me i i'm am so much very well then on sounds sound lovely excellent wonderful
+    agree confirm happy both correct details address my your
+    yahi yehi wahi yeh ye woh wo isi usi rahega rahegi rahenge time din samay accha acha achha
+    badhiya mast hai hain ho jayega jaega jaayega mujhe mere liye manzoor manjoor bas aap
+    यही वही यह ये वह वो इसी उसी रहेगा रहेगी रहेंगे समय टाइम दिन अच्छा बढ़िया है हैं हो जाएगा जायेगा
+    मुझे मेरे लिए मंज़ूर मंजूर बस आप सब कुछ
+    அதுவே அதே இதுவே இதே அப்படியே அது இது அந்த இந்த தான் நேரம் நேரமே நாள் நாளே இருக்கும் இருக்கு சரியா
+    சரியாக சரியாதான் நல்லா நல்லது நல்லாருக்கும் எனக்கு ஆகும் போதுமானது
+    adhuve adhe idhuve idhe apdiye appadiye adhu idhu dhaan thaan neram naal irukkum iruku irukku
+    nalla sariya enaku enakku""".split()
+)
 NO_TOKENS = set(
     """no nope nah not n wrong incorrect that's thats it is this that correct right
     nahi nahin nai nhi na galat hai ji sahi नहीं ना नही गलत ग़लत है जी सही
