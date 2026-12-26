@@ -7,5 +7,5 @@ router = APIRouter()
 
 
 @router.get("/health", response_model=HealthResponse)
-def health(service: HealthServiceDep) -> HealthResponse:
-    return service.get_health()
+async def health(service: HealthServiceDep) -> HealthResponse:
+    return await service.get_health()

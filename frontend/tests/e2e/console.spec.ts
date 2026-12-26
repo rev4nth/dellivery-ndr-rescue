@@ -54,6 +54,49 @@ test("overview shows the same figures as the API and links to the queue", async 
   await expect(page.getByLabel("Show")).toHaveValue("desk");
 });
 
+test("system panel: who reads messages, and what happens when Redis or Gemini is down", async ({
+  page,
+}) => {
+  const model = (name: string, state: string, wait: number | null, reason: string | null) => ({
+    model: name,
+    state,
+    retry_in_seconds: wait,
+    reason,
+  });
+  let redis = { configured: true, connected: true, latency_ms: 0.8 as number | null };
+  let gemini = model("g", "ready", null, null);
+  await page.route("**/api/v1/worker", async (route) => {
+    const data = await (await route.fetch()).json();
+    data.model.configured = true;
+    data.redis = redis;
+    data.providers = [
+      { name: "gemini", recent_calls: 20, recent_ok: 19, median_ms: 1240, models: [gemini] },
+      {
+        name: "groq",
+        recent_calls: 0,
+        recent_ok: 0,
+        median_ms: null,
+        models: [model("q", "ready", null, null)],
+      },
+    ];
+    await route.fulfill({ json: data });
+  });
+  await signedIn(page);
+  await page.goto("/");
+  await expect(page.getByText("Connected, 0.8 ms")).toBeVisible();
+  await expect(page.getByText("19 of the last 20 calls answered, 1.2 s")).toBeVisible();
+  await expect(page.getByText("Standing by")).toBeVisible();
+
+  redis = { configured: true, connected: false, latency_ms: null };
+  gemini = model("g", "paused", 45, "HTTP_429");
+  await page.reload();
+  await expect(page.getByText("Limit reached, next try in 45 s")).toBeVisible();
+  await expect(page.getByText("Groq steps in")).toBeVisible();
+  await expect(page.getByText("Not reachable", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Everything still works")).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+});
+
 test("cases: search, filter, reload, open and page through", async ({ page }) => {
   await signedIn(page);
   await page.goto("/cases");

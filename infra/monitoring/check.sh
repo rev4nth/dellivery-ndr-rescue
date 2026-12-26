@@ -22,7 +22,10 @@ if [ -n "$worker" ] && [ -z "$(docker logs --since 15m "$worker" 2>&1 | grep -m1
   report "worker has not finished a poll for 15 minutes"
 fi
 
-curl -fsS -m 10 -o /dev/null http://127.0.0.1/health || report "health check through nginx failed"
+health=$(curl -fsS -m 10 http://127.0.0.1/health) || report "health check through nginx failed"
+case "$health" in
+  *'"redis":{"configured":true,"connected":false}'*) report "Redis is not reachable; processes work alone" ;;
+esac
 
 # The certificate lasts about six days and renews after about four.
 echo | openssl s_client -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -checkend 129600 >/dev/null 2>&1 ||

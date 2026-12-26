@@ -27,6 +27,8 @@ def configure(port: int, origins: str) -> str:
         TMS_BASE_URL="https://tms.test",
         TMS_API_KEY="secret-key",
         LLM_API_KEY="",
+        GROQ_API_KEY="",
+        REDIS_URL="",
         OPS_API_TOKEN=TOKEN,
         APP_ENV="development",
         EVAL_HOOKS_ENABLED="true",
@@ -80,7 +82,7 @@ async def seed(fake, cases: int) -> None:
     waiting: dict[str, list[str]] = {}
     for reason, conversation_id in rows:
         waiting.setdefault(reason, []).append(conversation_id)
-    silent = LlmRouter(None, [], 1)
+    silent = LlmRouter([], 1)
     for reason, scripts in SCRIPTS.items():
         for script, conversation_id in zip(scripts, waiting.get(reason, []), strict=False):
             for text in script:

@@ -88,7 +88,7 @@ async def replay(index, row):
     for turn in turns:
         needs_yes = gold["action"] in {"reattempt", "address_update", "prepaid", "rto"}
         said = await engine.handle_customer_message(
-            conversation_id, turn, client, LlmRouter(None, [], 1)
+            conversation_id, turn, client, LlmRouter([], 1)
         )
         replies += said
         if needs_yes and turn is not turns[-1] and fake.write_keys:

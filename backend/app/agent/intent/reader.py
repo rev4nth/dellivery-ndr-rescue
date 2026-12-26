@@ -12,6 +12,9 @@ from app.agent.prompts.understand import SCHEMA, SYSTEM, build_prompt
 from app.core.clock import now_ist
 
 I = IntentName  # noqa: E741
+# Whose words a customer may see. Asked "may I open the parcel first?", the two Groq models gave
+# opposite, invented answers, so Groq only tells us what the customer means.
+REPLY_WRITERS = {"gemini"}
 
 
 @dataclass
@@ -35,13 +38,20 @@ async def read_message(
     safe_text = redact(text, context.private, address_context=in_address)
     facts = {"today": today.strftime("%A %d %B %Y"), **context.facts}
     result, usage = await llm.generate_json(
-        SYSTEM, build_prompt(facts, context.history, safe_text), SCHEMA
+        SYSTEM, build_prompt(facts, context.history, safe_text), SCHEMA, _usable
     )
     model = ModelReading.lenient(result.data) if result else None
     if model is None:
         local.fallback = True
         return local, usage
+    if result.usage.provider not in REPLY_WRITERS:
+        model.reply = ""
     return merge(local, model, today), usage
+
+
+def _usable(data: dict) -> bool:
+    """An answer without a valid intent is useless, so the next model is asked."""
+    return ModelReading.lenient(data) is not None
 
 
 def merge(local: CustomerIntent, model: ModelReading, today) -> CustomerIntent:

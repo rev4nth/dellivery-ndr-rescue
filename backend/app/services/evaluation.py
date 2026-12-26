@@ -12,14 +12,11 @@ from app.core.errors import AppError
 from app.integrations.tms import TmsRejected, TmsUnavailable
 from app.integrations.tms.registry import client_for_key
 from app.models import BrandSettings, Conversation, Customer, NdrCase, Shipment
+from app.services import eval_keys
 from app.services.brands import rules_from
 from app.services.conversations import handle_customer_message, open_conversation
 from app.services.ingestion import store_events
 from app.services.writeback import apply_shipment_state
-
-# Caller keys stay in memory only: they are secrets and must not be stored or logged.
-_keys: dict[str, str] = {}
-MAX_KEYS = 5000
 
 
 async def start(awb: str, api_key: str) -> tuple[str, list[str]]:
@@ -60,14 +57,12 @@ async def start(awb: str, api_key: str) -> tuple[str, list[str]]:
         conversation_id, messages = await run_db(create)
     except IntegrityError:  # another start for this AWB won the race; now its rows exist
         conversation_id, messages = await run_db(create)
-    while len(_keys) >= MAX_KEYS:
-        _keys.pop(next(iter(_keys)))
-    _keys[conversation_id] = api_key
+    await eval_keys.remember(conversation_id, api_key)
     return conversation_id, messages
 
 
 async def deliver(conversation_id: str, text: str) -> list[str]:
-    api_key = _keys.get(conversation_id)
+    api_key = await eval_keys.recall(conversation_id)
     if api_key is None:
         raise AppError("NOT_FOUND", "No active evaluation conversation with this id", 404)
     return await handle_customer_message(conversation_id, text, client_for_key(api_key))

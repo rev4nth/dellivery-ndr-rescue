@@ -11,12 +11,14 @@ import httpx
 
 from app.core.config import Settings
 from app.core.logging import get_logger
+from app.core.redis import get_state
 from app.integrations.tms.errors import TmsRejected, TmsUnavailable
-from app.integrations.tms.ratelimit import SlidingWindowLimiter
+from app.integrations.tms.ratelimit import SharedLimiter, SlidingWindowLimiter
 
 logger = get_logger(__name__)
 
 PER_PAGE = 50
+KEY_RPM = 30  # the TMS limit for one key, whoever uses it
 
 
 @dataclass(frozen=True)
@@ -24,7 +26,9 @@ class TmsClientConfig:
     base_url: str
     api_key: str
     timeout_seconds: float = 8.0
-    max_requests_per_minute: int = 30
+    max_requests_per_minute: int = KEY_RPM  # this process, when it cannot ask the others
+    background: bool = False  # gives way to customers
+    shared: bool = False  # the real TMS: other processes may be using the same key
     read_attempts: int = 5
     backoff_base: float = 0.4
     backoff_cap: float = 6.0
@@ -38,7 +42,7 @@ def key_fingerprint(api_key: str) -> str:
 
 
 def build_tms_client_config(
-    settings: Settings, max_requests_per_minute: int = 30
+    settings: Settings, max_requests_per_minute: int = KEY_RPM, background: bool = False
 ) -> TmsClientConfig | None:
     if not settings.tms_configured:
         return None
@@ -46,6 +50,8 @@ def build_tms_client_config(
         base_url=settings.tms_base_url.rstrip("/"),
         api_key=settings.tms_api_key,
         max_requests_per_minute=max_requests_per_minute,
+        background=background,
+        shared=True,
     )
 
 
@@ -69,7 +75,11 @@ class TmsClient:
     ) -> None:
         self.config = config
         self._http = create_http_client(config, transport)
-        self._limiter = SlidingWindowLimiter(config.max_requests_per_minute, sleep=sleep)
+        local = SlidingWindowLimiter(config.max_requests_per_minute, sleep=sleep)
+        self._limiter: SlidingWindowLimiter | SharedLimiter = local
+        if config.shared and (state := get_state()).configured:
+            name = key_fingerprint(config.api_key)
+            self._limiter = SharedLimiter(state, name, local, KEY_RPM, config.background, sleep)
         self._sleep = sleep
 
     async def aclose(self) -> None:
@@ -142,6 +152,7 @@ class TmsClient:
         if status == 429:
             wait = _retry_after(response)
             logger.warning("TMS rate limited; waiting %.1fs", wait)
+            await self._limiter.pause(wait)
             await self._sleep(wait)
             raise TmsUnavailable("rate limited", code="RATE_LIMITED", status=429)
         try:

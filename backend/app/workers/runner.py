@@ -12,6 +12,7 @@ from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.database import dispose_database, init_database, run_db
 from app.core.logging import configure_logging, get_logger
+from app.core.redis import close_state
 from app.integrations.tms import TmsClient, build_tms_client_config
 from app.models import Action, BackgroundJob, Conversation, NdrCase
 from app.repositories.jobs import JobRepository
@@ -108,7 +109,7 @@ async def retry_writes(client: TmsClient) -> int:
 async def main() -> int:
     configure_logging()
     settings = get_settings()
-    config = build_tms_client_config(settings, settings.tms_worker_rpm)
+    config = build_tms_client_config(settings, settings.tms_worker_rpm, background=True)
     if config is None or not settings.database_configured:
         logger.error("Worker needs DATABASE_URL, TMS_BASE_URL and TMS_API_KEY")
         return 1
@@ -119,6 +120,7 @@ async def main() -> int:
         await asyncio.gather(poll_loop(client, settings.poll_interval_seconds), job_loop(client))
     finally:
         await client.aclose()
+        await close_state()
         dispose_database()
     return 0
 

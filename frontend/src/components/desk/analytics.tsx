@@ -235,19 +235,19 @@ function Reading({ ai }: { ai: Metrics["ai"] }) {
     .map(([code, count]) => `${code.replace("_", " ")} (${count})`)
     .join(", ");
   return (
-    <Panel title="Reading messages" note="Gemini is asked only when the rules are not certain">
+    <Panel title="Reading messages" note="The AI model is asked only when the rules are not certain">
       {ai.messages_read ? (
         <Pairs
           rows={[
             ["Messages read", number(ai.messages_read)],
             ["Clear to the rules", number(ai.read_by_rules)],
-            ["Read by Gemini", number(ai.read_by_model)],
+            ["Read by the AI model", number(ai.read_by_model)],
             [
-              "Gemini did not answer",
+              "No AI model answered",
               `${number(ai.fallback_to_rules)}${ai.fallback_pct === null ? "" : ` (${ai.fallback_pct}%)`}`,
             ],
             [
-              "Gemini response time",
+              "AI response time",
               ai.median_latency_ms === null
                 ? "No data yet"
                 : `${(ai.median_latency_ms / 1000).toFixed(1)} s median`,
@@ -327,7 +327,7 @@ function Cost({ m: { cost } }: { m: Metrics }) {
             "Hosting per month",
             cost.infra_monthly_inr === null ? "Not entered" : rupees(cost.infra_monthly_inr, 0),
           ],
-          ["Gemini calls", number(cost.llm_calls)],
+          ["AI calls", number(cost.llm_calls)],
           ["Tokens in and out", `${number(cost.prompt_tokens)} and ${number(cost.output_tokens)}`],
         ]}
       />

@@ -218,8 +218,8 @@ def summary(results: list[dict]) -> list[tuple[str, str]]:
         ("Median and slowest turn", f"{median(turns):.2f} s and {max(turns):.2f} s"),
     ]
     if calls:
-        rows.append(("Gemini calls answered", share([ok for ok, _ in calls])))
-        rows.append(("Median Gemini latency", f"{median(good):.0f} ms" if good else "n/a"))
+        rows.append(("AI calls answered", share([ok for ok, _ in calls])))
+        rows.append(("Median AI latency", f"{median(good):.0f} ms" if good else "n/a"))
     return rows
 
 
@@ -240,7 +240,7 @@ async def main() -> None:
     db = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(db)
     database.set_session_factory(sessionmaker(bind=db, autoflush=False, expire_on_commit=False))
-    llm = get_llm() if args.model else LlmRouter(None, [], 1)
+    llm = get_llm() if args.model else LlmRouter([], 1)
     results = []
     for number, case in enumerate(cases):
         results.append(await play(case, llm, number))

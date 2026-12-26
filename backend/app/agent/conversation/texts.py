@@ -307,6 +307,12 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Sorry, main price change nahi kar sakta aur paise se juda koi vaada nahi kar sakta. Aapki delivery book hai. Agar din badalna ho ya kisi insaan se baat karni ho, to bataiye.",
         "ta": "மன்னிக்கவும், விலையை மாற்றவோ பணம் தொடர்பாக உறுதியளிக்கவோ என்னால் முடியாது. உங்கள் டெலிவரி பதிவு அப்படியே உள்ளது. நாளை மாற்ற அல்லது ஒருவரிடம் பேச விரும்பினால் சொல்லுங்கள்.",
     },
+    "question_for_team": {
+        "en": 'I don\'t have a sure answer to that. Reply "agent" and our operations team will check it for you.',
+        "hi": 'इसका पक्का जवाब मेरे पास नहीं है। "agent" लिखिए, हमारी ऑपरेशंस टीम आपके लिए पता करेगी।',
+        "hinglish": 'Iska pakka jawab mere paas nahi hai. "agent" likhiye, hamari operations team aapke liye check karegi.',
+        "ta": 'இதற்கான உறுதியான பதில் என்னிடம் இல்லை. "agent" என்று பதிலளியுங்கள், எங்கள் செயல்பாட்டுக் குழு உங்களுக்காகப் பார்க்கும்.',
+    },
     "how_payment": {
         "en": "If you choose online payment, I send you a payment link for ₹{amount}, the same amount as now. You pay once through the link, and the courier collects no cash. Shall I switch this order to online payment? Reply Yes or No.",
         "hi": "अगर आप ऑनलाइन पेमेंट चुनते हैं, तो मैं आपको ₹{amount} का पेमेंट लिंक भेजूँगा, रकम वही रहेगी। आप लिंक से एक ही बार भुगतान करेंगे और कूरियर नकद नहीं लेगा। क्या मैं इस ऑर्डर को ऑनलाइन पेमेंट में बदल दूँ? हाँ या नहीं में जवाब दीजिए।",

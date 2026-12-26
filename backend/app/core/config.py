@@ -33,10 +33,19 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 6.0
     llm_budget_seconds: float = 9.0  # all models together, per customer message
 
+    # Second provider, used only when Gemini cannot answer. Empty means Gemini, then rules.
+    groq_api_key: str = ""
+    groq_models: str = "openai/gpt-oss-120b,openai/gpt-oss-20b"
+
+    # Optional. Without it every process works alone, as before.
+    redis_url: str = ""
+    redis_timeout_seconds: float = Field(default=0.5, gt=0, le=5)
+
     tms_base_url: str = ""
     tms_api_key: str = ""
     eval_hooks_enabled: bool = False
-    # 30 rpm per key is shared by two processes, so each gets a fixed part of it.
+    # 30 rpm per key is shared by two processes. With Redis they share it live and customers go
+    # first. Without Redis each keeps to this fixed part.
     tms_worker_rpm: int = 18
     tms_api_rpm: int = 12
 
@@ -69,6 +78,8 @@ class Settings(BaseSettings):
         "supabase_service_role_key",
         "llm_api_key",
         "llm_model",
+        "groq_api_key",
+        "redis_url",
         "tms_base_url",
         "tms_api_key",
         mode="before",
@@ -97,7 +108,8 @@ class Settings(BaseSettings):
 
     @property
     def llm_configured(self) -> bool:
-        return bool(self.llm_api_key.strip() and self.llm_model.strip())
+        gemini = self.llm_api_key.strip() and self.llm_model.strip()
+        return bool(gemini or self.groq_api_key.strip())
 
     def sqlalchemy_database_url(self) -> str:
         url = self.database_url.strip()

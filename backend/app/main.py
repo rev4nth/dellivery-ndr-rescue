@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.database import dispose_database, init_database
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger, request_id_var
+from app.core.redis import close_state
 from app.integrations.tms.registry import close_clients
 
 logger = get_logger(__name__)
@@ -26,6 +27,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     logger.info("Starting %s in %s", settings.app_name, settings.app_env)
     yield
     await close_clients()
+    await close_state()
     dispose_database()
 
 

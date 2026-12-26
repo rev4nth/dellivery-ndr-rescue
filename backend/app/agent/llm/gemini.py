@@ -1,11 +1,10 @@
-import json
 import re
 import time
 from typing import Any
 
 import httpx
 
-from app.agent.llm.base import LLMError, LLMResult, LLMUsage
+from app.agent.llm.base import LLMError, LLMResult, LLMUsage, parse_object
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
@@ -66,20 +65,6 @@ class GeminiProvider:
                 latency_ms=int((time.monotonic() - started) * 1000),
             ),
         )
-
-
-def parse_object(text: str) -> dict[str, Any]:
-    """Read the JSON object, also when the model wrapped it in a code fence or in a sentence."""
-    try:
-        data = json.loads(text)
-    except ValueError:
-        start, end = text.find("{"), text.rfind("}")
-        if start < 0 or end <= start:
-            raise
-        data = json.loads(text[start : end + 1])
-    if not isinstance(data, dict):
-        raise ValueError("not an object")
-    return data
 
 
 def _retry_after(response: httpx.Response) -> float | None:

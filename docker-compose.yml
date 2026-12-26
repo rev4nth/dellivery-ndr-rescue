@@ -1,4 +1,4 @@
-# Supabase is the database. No database container belongs here.
+# Supabase is the database and Redis is a hosted instance (REDIS_URL, optional). Neither runs here.
 name: ndr-rescue
 
 x-service: &service

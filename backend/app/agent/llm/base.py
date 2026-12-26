@@ -1,3 +1,4 @@
+import json
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -35,3 +36,17 @@ class LLMProvider(Protocol):
     async def generate_json(
         self, model: str, system: str, prompt: str, schema: dict[str, Any], timeout: float
     ) -> LLMResult: ...
+
+
+def parse_object(text: str) -> dict[str, Any]:
+    """Read the JSON object, also when the model wrapped it in a code fence or in a sentence."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end <= start:
+            raise
+        data = json.loads(text[start : end + 1])
+    if not isinstance(data, dict):
+        raise ValueError("not an object")
+    return data

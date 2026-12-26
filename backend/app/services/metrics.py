@@ -1,17 +1,21 @@
 """Operational metrics computed only from recorded cases, messages, writes and model usage."""
 
 import asyncio
+import json
 from datetime import date, datetime, time, timedelta
 from statistics import median
 from typing import Any
 
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.agent.conversation.state import State
+from app.agent.llm import get_llm
 from app.core.clock import IST, aware, utcnow
 from app.core.config import get_settings
 from app.core.database import read_db
+from app.core.redis import get_state
 from app.models import (
     Action,
     BackgroundJob,
@@ -28,6 +32,7 @@ from app.models import (
 RESCUED = ("reattempt", "address_update", "prepaid")
 WAITING = (State.AWAITING_CUSTOMER, State.COLLECTING_DETAILS, State.AWAITING_CONFIRMATION)
 MIN_POINTS, MAX_POINTS = 12, 48
+METRICS_SECONDS = 15  # the consoles refresh every 30 seconds
 
 
 def _pct(part: int, whole: int) -> float | None:
@@ -39,6 +44,17 @@ def _minutes(values: list[float]) -> float | None:
 
 
 async def load(source: str, start: date | None = None, end: date | None = None) -> dict[str, Any]:
+    """Every open console asks for the same numbers, so one answer serves them all for a moment."""
+    state = get_state()
+    key = state.key(f"metrics:{source}:{start}:{end}")
+    if saved := await state.run(lambda r: r.get(key), None):
+        return json.loads(saved)
+    result = jsonable_encoder(await _load(source, start, end))
+    await state.run(lambda r: r.set(key, json.dumps(result), ex=METRICS_SECONDS), None)
+    return result
+
+
+async def _load(source: str, start: date | None, end: date | None) -> dict[str, Any]:
     """Two independent halves in parallel: the database is far away."""
     cases, usage = await asyncio.gather(
         read_db(lambda s: _case_rows(s, source, start, end)),
@@ -326,10 +342,19 @@ def worker_status(session: Session) -> dict[str, Any]:
         if status == "pending" and next_run and aware(next_run) < now - timedelta(minutes=5):
             due += 1
     recent = session.execute(
-        select(LlmCall.ok, LlmCall.model, LlmCall.error, LlmCall.created_at)
+        select(
+            LlmCall.ok,
+            LlmCall.provider,
+            LlmCall.model,
+            LlmCall.error,
+            LlmCall.latency_ms,
+            LlmCall.created_at,
+        )
         .order_by(LlmCall.created_at.desc())
-        .limit(20)
+        .limit(100)
     ).all()
+    providers = {call.provider: _provider(recent, call.provider) for call in recent}
+    recent = recent[:20]
     good = next((call for call in recent if call.ok), None)
     return {
         "ingestion": {
@@ -347,4 +372,35 @@ def worker_status(session: Session) -> dict[str, Any]:
             "last_ok_at": good.created_at if good else None,
             "last_error": recent[0].error if recent and not recent[0].ok else None,
         },
+        "providers": providers,
     }
+
+
+def _provider(calls: list, name: str) -> dict[str, Any]:
+    """The last calls to one AI provider, newest first."""
+    mine = [call for call in calls if call.provider == name][:20]
+    speeds = [call.latency_ms for call in mine if call.ok]
+    return {
+        "recent_calls": len(mine),
+        "recent_ok": sum(call.ok for call in mine),
+        "median_ms": round(median(speeds)) if speeds else None,
+        "last_call_at": mine[0].created_at,
+    }
+
+
+async def system_status() -> dict[str, Any]:
+    """The worker status plus what only this process and Redis know."""
+    data, redis, models = await asyncio.gather(
+        read_db(worker_status), get_state().status(), get_llm().health()
+    )
+    used = data.pop("providers")
+    names = dict.fromkeys(model["provider"] for model in models)
+    providers = [
+        {
+            "name": name,
+            **used.get(name, {"recent_calls": 0, "recent_ok": 0, "median_ms": None}),
+            "models": [model for model in models if model["provider"] == name],
+        }
+        for name in names
+    ]
+    return {**data, "redis": redis, "providers": providers}

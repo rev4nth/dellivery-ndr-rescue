@@ -116,15 +116,18 @@ flowchart LR
   C[Customer chat] --> API[FastAPI backend]
   O[Operations console] --> API
   API --> DB
-  API -->|masked text| G[Gemini]
+  API -->|masked text| G[Gemini, then Groq]
+  API <-.->|limits and shared state| R[(Redis, optional)]
+  W <-.-> R
   API -->|write, then read back| TMS
 ```
 
 - **Right conversation for each reason.** Not reachable, wrong address, asked for later, refused and cash not ready each start differently.
 - **Nothing without a yes.** The agent repeats what it will do and waits. Only STOP works at once.
 - **No double bookings.** The idempotency key is stored before a write is sent. A retry uses the same key, and the shipment is read back before the customer is told. If that fails, a person gets the case.
-- **Works without Gemini.** Local rules read clear messages, addresses and STOP. Gemini helps with the rest.
-- **Private.** Only words from a safe list are sent to Gemini. Names, phones and addresses are masked there and kept out of the logs.
+- **Three readers.** Gemini reads what the local rules cannot. If it is slow, down or over its limit, Groq takes over within the same message. If both fail, the rules carry on alone. Only Gemini may word an answer; Groq only says what the customer means.
+- **Redis helps, but nothing depends on it.** It shares the TMS limit between processes with customers first, shares which AI model is down, keeps evaluation chats alive while the backend is replaced, and caches the metrics. Every fact stays in PostgreSQL. If Redis goes away, each process works alone.
+- **Private.** Only words from a safe list are sent to an AI model. Names, phones and addresses are masked there and kept out of the logs.
 - **No spam.** One reminder, then the desk. A brand can add one simulated call in between.
 
 More in [ARCHITECTURE.md](ARCHITECTURE.md) and the [discovery note](docs/discovery.md).
@@ -155,14 +158,15 @@ All results are from 25 December 2026.
 | Unconfirmed actions or duplicate bookings in that test | None |
 | Scenarios on the live system, checked in the TMS | 29 of 29 |
 | Official samples | 300 of 300, but the rules were written with them open |
-| Backend tests | 768 passed |
+| Backend tests | 820 passed |
 | Frontend tests | 21 passed |
-| Browser tests | 33 passed |
+| Browser tests | 34 passed |
 
 What the automated tests cover:
 
 - **TMS failures:** lost answers, timeouts, HTTP 500 and 429, a change that was not kept, repeated requests. Always one booking, or an honest "not confirmed".
 - **Conversations:** four languages, typos, addresses in pieces, two requests in one message, changes of mind, discounts, STOP, prompt injection.
+- **Failures:** Gemini or Groq down, slow, over the limit or answering nonsense; Redis lost at any moment, also in the middle of a TMS write; several processes sharing one TMS limit.
 - **Privacy:** none of the 2,000 official addresses reaches the model, and nothing personal is logged.
 - **Desk:** one operator per chat, STOP during a takeover, messages answered after a hand-back.
 - **Browser:** sign-in, filters, takeover, customer chat in three languages, simulated call and how it ends, seven screen widths, accessibility.
@@ -178,7 +182,7 @@ Details: [independent evaluation](evaluation/independent/report.md).
 
 ## Run it yourself
 
-You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node.js 22, a Supabase project and a TMS sandbox key. A Gemini key is optional.
+You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node.js 22, a Supabase project and a TMS sandbox key. Gemini and Groq keys and a Redis URL are optional.
 
 1. Copy `.env.example` to `.env` and fill in `DATABASE_URL`, `TMS_API_KEY` and `LLM_API_KEY`.
 2. Start the backend:
@@ -212,6 +216,8 @@ Main settings, all explained in `.env.example`:
 | `DATABASE_URL` | Supabase PostgreSQL |
 | `TMS_BASE_URL`, `TMS_API_KEY` | TMS sandbox |
 | `LLM_API_KEY`, `LLM_MODEL` | Gemini |
+| `GROQ_API_KEY`, `GROQ_MODELS` | Groq, the second AI provider (optional) |
+| `REDIS_URL` | Redis (optional). Use `rediss://` if your instance offers TLS |
 | `OPS_API_TOKEN` | Operator sign-in. Required when `APP_ENV=production` |
 | `DEMO_API_TOKEN` | Optional token to share with reviewers |
 | `EVAL_HOOKS_ENABLED` | Turns on the evaluation API |
@@ -238,6 +244,6 @@ Main settings, all explained in `.env.example`:
 
 On the server: `docker compose build`, `docker compose run --rm backend alembic upgrade head`, `docker compose up -d`. Later updates without downtime: `bash infra/swap-backend.sh`. The nginx and monitoring files are in `infra/`.
 
-**Built with** Next.js, TypeScript and Tailwind CSS; Python, FastAPI and SQLAlchemy; PostgreSQL; Gemini.
+**Built with** Next.js, TypeScript and Tailwind CSS; Python, FastAPI and SQLAlchemy; PostgreSQL; Redis; Gemini and Groq.
 
 The hackathon pack in `reference/` is unchanged.

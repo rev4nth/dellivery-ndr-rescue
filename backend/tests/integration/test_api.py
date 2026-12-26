@@ -1,12 +1,17 @@
 """HTTP contract tests on the offline database and fake TMS."""
 
+import httpx
 import pytest
+from fakeredis import FakeAsyncRedis, FakeServer
 from fastapi.testclient import TestClient
 
 from app.agent.llm import LlmRouter
+from app.agent.llm.gemini import GeminiProvider
+from app.agent.llm.router import Route
 from app.core import database
 from app.core.config import get_settings
-from app.services import conversations, evaluation
+from app.core.redis import SharedState
+from app.services import conversations, eval_keys, evaluation, metrics
 from tests.support.fake_tms import FakeTms, make_ndr
 
 START = {"awb": "DLVT000000", "tms_api_key": "grader-secret"}
@@ -20,7 +25,7 @@ def api(db, monkeypatch):
     get_settings.cache_clear()
     fake = FakeTms([make_ndr(0), make_ndr(1)])
     monkeypatch.setattr(evaluation, "client_for_key", lambda key: fake.client())
-    monkeypatch.setattr(conversations, "get_llm", lambda: LlmRouter(None, [], 1))
+    monkeypatch.setattr(conversations, "get_llm", lambda: LlmRouter([], 1))
     from app.main import create_app
 
     with TestClient(create_app()) as client:
@@ -207,3 +212,52 @@ def test_the_demo_token_can_work_but_not_change_brands(api, monkeypatch) -> None
     assert api.post("/api/v1/brands", json=change, headers=demo).status_code == 403
     assert api.post("/api/v1/brands", json=change, headers={"X-Ops-Token": "desk"}).is_success
     assert api.get("/api/v1/cases", headers={"X-Ops-Token": ""}).status_code == 401
+
+
+# -- Redis and AI providers ----------------------------------------------------------------
+
+
+@pytest.fixture
+def redis(monkeypatch):
+    server = FakeServer()
+    state = SharedState(FakeAsyncRedis(server=server, decode_responses=True), "ndr:test:")
+    for module in ("services.eval_keys", "services.metrics", "services.health"):
+        monkeypatch.setattr(f"app.{module}.get_state", lambda: state)
+    return server
+
+
+@pytest.mark.parametrize("redis_up", [True, False])
+def test_an_evaluation_continues_after_the_backend_is_replaced(api, redis, redis_up) -> None:
+    redis.connected = redis_up
+    started = api.post("/api/eval/conversations", json=START).json()
+    url = f"/api/eval/conversations/{started['conversation_id']}/messages"
+    assert api.post(url, json={"text": "I never ordered this. Cancel it."}).status_code == 200
+    eval_keys._keys.clear()  # a new process starts with an empty memory
+    answer = api.post(url, json={"text": "yes"})
+    assert answer.status_code == (200 if redis_up else 404)
+    assert api.fake.events("DLVT000000") == (["RTO_CONFIRMED"] if redis_up else [])
+
+
+def test_losing_redis_does_not_make_the_service_unhealthy(api, redis) -> None:
+    assert api.get("/health").json()["redis"] == {"configured": True, "connected": True}
+    redis.connected = False
+    answer = api.get("/health")
+    assert answer.status_code == 200 and answer.json()["status"] == "ok"
+    assert answer.json()["redis"] == {"configured": True, "connected": False}
+
+
+def test_the_worker_status_keeps_its_fields_and_adds_the_new_ones(api, monkeypatch) -> None:
+    down = GeminiProvider("k", httpx.MockTransport(lambda _: httpx.Response(429)))
+    router = LlmRouter([Route(down, "g")], 5)
+    monkeypatch.setattr(metrics, "get_llm", lambda: router)
+    monkeypatch.setattr(conversations, "get_llm", lambda: router)
+    started = api.post("/api/eval/conversations", json=START).json()
+    url = f"/api/eval/conversations/{started['conversation_id']}/messages"
+    api.post(url, json={"text": "who are you people"})
+    data = api.get("/api/v1/worker", headers={"X-Ops-Token": "desk"}).json()
+    assert {"ingestion", "jobs", "overdue_queues", "model"} <= set(data)
+    assert data["redis"]["configured"] is False
+    (gemini,) = data["providers"]
+    assert (gemini["name"], gemini["recent_calls"], gemini["recent_ok"]) == ("gemini", 1, 0)
+    assert gemini["models"][0]["state"] == "paused"
+    assert gemini["models"][0]["reason"] == "HTTP_429"

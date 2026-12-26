@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Recreate the backend container without refusing a single request, for example after changing
 # .env or building a new image. A temporary copy serves traffic while the real one is replaced.
-# Evaluation conversations in progress still end: their TMS keys live in the old process.
+# With REDIS_URL set, evaluation conversations continue: their sealed TMS keys are in Redis.
+# Without it they end, because the keys live only in the old process.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 site=/etc/nginx/sites-available/ndr-rescue

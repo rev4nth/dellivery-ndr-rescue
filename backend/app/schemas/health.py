@@ -11,6 +11,11 @@ class IntegrationHealth(BaseModel):
     configured: bool
 
 
+class RedisHealth(BaseModel):
+    configured: bool
+    connected: bool
+
+
 class HealthResponse(BaseModel):
     status: str
     app: str
@@ -18,3 +23,5 @@ class HealthResponse(BaseModel):
     database: DatabaseHealth
     tms: IntegrationHealth
     llm: IntegrationHealth
+    # Optional helper: the service is healthy without it.
+    redis: RedisHealth

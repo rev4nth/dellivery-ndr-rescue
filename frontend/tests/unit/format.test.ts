@@ -55,9 +55,9 @@ describe("timeline text", () => {
       "New delivery slot: confirmed by read-back, after 3 tries",
     );
   });
-  it("says when Gemini did not answer", () => {
+  it("says when no AI model answered", () => {
     const detail = { intent: "reschedule", language: "en", source: "rules", fallback: true };
-    expect(eventDetail("intent_detected", detail)).toContain("Gemini did not answer");
+    expect(eventDetail("intent_detected", detail)).toContain("no AI model answered");
   });
   it("shows unknown codes as words, not as code", () =>
     expect(label({}, "SOME_NEW_STATUS")).toBe("Some new status"));

@@ -82,7 +82,7 @@ async def activity(
 
 @router.get("/worker")
 async def worker() -> dict[str, Any]:
-    return await read_db(metrics.worker_status)
+    return await metrics.system_status()
 
 
 @router.post("/conversations/{conversation_id}/takeover", status_code=204)

@@ -49,11 +49,13 @@ class FakeTms:
         self.faults: list[str] = []  # consumed by writes: "500", "lost", "429", "lost_timeout"
         self.read_faults: list[str] = []
 
-    def client(self) -> TmsClient:
+    def client(self, shared: bool = False) -> TmsClient:
         async def no_sleep(_: float) -> None:
             return None
 
-        config = TmsClientConfig("https://tms.test", "secret-key", max_requests_per_minute=10_000)
+        config = TmsClientConfig(
+            "https://tms.test", "secret-key", max_requests_per_minute=10_000, shared=shared
+        )
         return TmsClient(config, transport=httpx.MockTransport(self.handle), sleep=no_sleep)
 
     def events(self, awb: str) -> list[str]:

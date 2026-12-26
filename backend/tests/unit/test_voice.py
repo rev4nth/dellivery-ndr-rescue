@@ -15,7 +15,7 @@ from tests.unit.test_agent import AWB, freeze, start  # noqa: F401 - fixtures
 from tests.unit.test_brands import configure
 from tests.unit.test_outreach import fake, later  # noqa: F401 - fixtures
 
-NO_LLM = LlmRouter(None, [], 1)
+NO_LLM = LlmRouter([], 1)
 
 
 async def call(chat) -> str:

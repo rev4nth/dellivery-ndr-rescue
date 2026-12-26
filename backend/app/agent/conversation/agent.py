@@ -412,7 +412,8 @@ class Agent:
                 return self._escalate("not_understood", self._say("handoff"))
         free = safe_reply(intent.reply, self.language, self.facts.amount)
         if intent.name is I.UNCLEAR or not free:
-            key = "redirect" if intent.name is I.OFF_TOPIC else "unclear"
+            keys = {I.OFF_TOPIC: "redirect", I.QUESTION: "question_for_team"}
+            key = keys.get(intent.name, "unclear")
             free = self._say(key, brand=self.facts.brand)
         nudge, state = self._current_question()
         return Outcome([f"{free} {nudge}"], state)

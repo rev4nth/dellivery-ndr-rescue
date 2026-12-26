@@ -15,6 +15,7 @@ def client_for_key(api_key: str, max_requests_per_minute: int = 30) -> TmsClient
                 base_url=settings.tms_base_url.rstrip("/"),
                 api_key=api_key,
                 max_requests_per_minute=max_requests_per_minute,
+                shared=True,
             )
         )
     return _clients[cache_key]

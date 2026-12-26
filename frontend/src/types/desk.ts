@@ -168,6 +168,22 @@ export type WorkerStatus = {
     last_ok_at: string | null;
     last_error: string | null;
   };
+  /** Missing while an older backend is still running. */
+  redis?: { configured: boolean; connected: boolean; latency_ms: number | null };
+  providers?: AiProvider[];
+};
+
+export type AiProvider = {
+  name: string;
+  recent_calls: number;
+  recent_ok: number;
+  median_ms: number | null;
+  models: {
+    model: string;
+    state: "ready" | "paused" | "testing";
+    retry_in_seconds: number | null;
+    reason: string | null;
+  }[];
 };
 
 export type CustomerChat = {

@@ -54,7 +54,7 @@ async def test_opted_out_shipment_gets_no_outreach(fake) -> None:
 async def test_no_reminder_after_stop_or_during_takeover(fake) -> None:
     await run_db(run_outreach_batch)
     cid = await run_db(lambda s: s.scalar(select(Conversation.id)))
-    await handle_customer_message(cid, "STOP", fake.client(), LlmRouter(None, [], 1))
+    await handle_customer_message(cid, "STOP", fake.client(), LlmRouter([], 1))
     await later()
     assert await run_db(run_reminder_batch) == 0
     assert await handle_customer_message(cid, "hello", fake.client()) == []
@@ -64,7 +64,7 @@ async def test_recent_reply_postpones_the_reminder(fake) -> None:
     await run_db(run_outreach_batch)
     cid = await run_db(lambda s: s.scalar(select(Conversation.id)))
     await later()
-    await handle_customer_message(cid, "tomorrow", fake.client(), LlmRouter(None, [], 1))
+    await handle_customer_message(cid, "tomorrow", fake.client(), LlmRouter([], 1))
     assert await run_db(run_reminder_batch) == 0
     job = await run_db(
         lambda s: s.scalar(select(BackgroundJob).where(BackgroundJob.job_type == "reminder"))

@@ -91,9 +91,9 @@ export function eventDetail(type: string, detail: Record<string, unknown>): stri
         spaced(text("intent")),
         label(LANGUAGES, text("language")),
         text("source") === "llm"
-          ? "read by Gemini"
+          ? "read by the AI model"
           : detail.fallback
-            ? "read by rules, Gemini did not answer"
+            ? "read by rules, no AI model answered"
             : "read by rules",
       ].join(", ");
     case "validation":

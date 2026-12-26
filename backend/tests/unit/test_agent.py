@@ -20,7 +20,7 @@ from tests.support.fake_tms import FakeTms, make_ndr
 AWB = "DLVT000000"
 TUESDAY = datetime(2026, 12, 22, 10, 0, tzinfo=IST)
 FRIDAY = datetime(2026, 12, 25, 10, 0, tzinfo=IST)
-NO_LLM = LlmRouter(None, [], 1.0)
+NO_LLM = LlmRouter([], 1.0)
 
 
 class Chat:
