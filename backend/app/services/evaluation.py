@@ -74,14 +74,35 @@ def _client(api_key: str, base_url: str) -> TmsClient:
 
 async def _find(awb: str, api_key: str) -> tuple[str, dict | None, dict]:
     """Read the parcel where this key is valid: the usual TMS, or the extra one if it is set.
-    Returns an empty address for the usual one."""
+
+    Both are asked at the same time, so one that is down does not delay the other. Returns an
+    empty address for the usual one.
+    """
     extra = get_settings().tms_eval_extra_url
-    for base_url in ("", extra) if extra else ("",):
+    addresses = ["", extra] if extra else [""]
+
+    async def look(base_url: str) -> tuple[str, dict | None, dict]:
         client = _client(api_key, base_url)
-        try:
-            ndr, shipment = await asyncio.gather(client.get_ndr(awb), client.get_shipment(awb))
-            return base_url, ndr, shipment
-        except TmsRejected as exc:
-            if exc.status != 401 or base_url == extra:
-                raise
-    raise AssertionError("unreachable")
+        ndr, shipment = await asyncio.gather(client.get_ndr(awb), client.get_shipment(awb))
+        return base_url, ndr, shipment
+
+    tasks = [asyncio.create_task(look(address)) for address in addresses]
+    problems: list[TmsRejected | TmsUnavailable] = []
+    try:
+        for finished in asyncio.as_completed(tasks):
+            try:
+                return await finished
+            except (TmsRejected, TmsUnavailable) as exc:
+                problems.append(exc)
+    finally:
+        for task in tasks:
+            task.cancel()
+    # The most useful answer first: the key works but the parcel is unknown, then "try again
+    # later", and "wrong key" only if every address said so.
+    raise min(problems, key=_usefulness)
+
+
+def _usefulness(exc: TmsRejected | TmsUnavailable) -> int:
+    if isinstance(exc, TmsUnavailable):
+        return 1
+    return 2 if exc.status == 401 else 0

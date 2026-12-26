@@ -264,39 +264,68 @@ def test_the_worker_status_keeps_its_fields_and_adds_the_new_ones(api, monkeypat
     assert gemini["models"][0]["reason"] == "HTTP_429"
 
 
-# -- a key from the other TMS address ------------------------------------------------------
+# -- two TMS addresses ---------------------------------------------------------------------
 
 
 @pytest.fixture
-def two_sandboxes(api, monkeypatch):
-    """The key is only valid at the second address."""
-    refused = httpx.MockTransport(lambda _: httpx.Response(401, json={"error": {"code": "NO"}}))
-    asked = []
+def sandboxes(api, monkeypatch):
+    """Two addresses. Each one works, refuses the key, does not know the parcel or is down."""
+    state = {"": "refuses", "https://second": "works"}
+
+    def answer(how):
+        def handle(request):
+            if how == "down":
+                raise httpx.ConnectError("down", request=request)
+            code = {"refuses": 401, "unknown": 404}[how]
+            return httpx.Response(code, json={"error": {"code": how, "message": how}})
+
+        return httpx.MockTransport(handle)
+
+    async def no_sleep(_: float) -> None:
+        return None
 
     def client(key, base_url=""):
-        asked.append(base_url)
-        if base_url == "https://second":
+        if state[base_url] == "works":
             return api.fake.client()
-        return TmsClient(TmsClientConfig("https://first", key), transport=refused)
+        config = TmsClientConfig("https://t", key, max_requests_per_minute=10_000)
+        return TmsClient(config, transport=answer(state[base_url]), sleep=no_sleep)
 
     monkeypatch.setattr(evaluation, "client_for_key", client)
-    return asked
-
-
-def test_a_key_of_the_second_address_works_for_the_whole_chat(
-    api, two_sandboxes, monkeypatch
-) -> None:
     monkeypatch.setenv("TMS_EVAL_EXTRA_URL", "https://second")
     get_settings.cache_clear()
+    return state
+
+
+@pytest.mark.parametrize("other", ["refuses", "down"])
+@pytest.mark.parametrize("working", ["", "https://second"])
+def test_a_key_of_either_address_works_for_the_whole_chat(api, sandboxes, working, other) -> None:
+    sandboxes.update({"": other, "https://second": other, working: "works"})
     started = api.post("/api/eval/conversations", json=START)
     assert started.status_code == 200
+    assert set(started.json()) == {"conversation_id", "messages"}
     url = f"/api/eval/conversations/{started.json()['conversation_id']}/messages"
     api.post(url, json={"text": "I never ordered this. Cancel it."})
     api.post(url, json={"text": "yes"})
     assert api.fake.events("DLVT000000") == ["RTO_CONFIRMED"]
-    assert two_sandboxes == ["", "https://second", "https://second", "https://second"]
 
 
-def test_a_wrong_key_is_still_refused(api, two_sandboxes) -> None:
+@pytest.mark.parametrize(
+    ("first", "second", "status"),
+    [
+        ("refuses", "refuses", 401),
+        ("refuses", "down", 503),
+        ("down", "refuses", 503),
+        ("down", "down", 503),
+        ("unknown", "refuses", 404),
+        ("refuses", "unknown", 404),
+    ],
+)
+def test_the_error_says_what_is_really_wrong(api, sandboxes, first, second, status) -> None:
+    sandboxes.update({"": first, "https://second": second})
+    assert api.post("/api/eval/conversations", json=START).status_code == status
+
+
+def test_without_a_second_address_only_the_usual_one_is_asked(api, sandboxes, monkeypatch) -> None:
+    monkeypatch.setenv("TMS_EVAL_EXTRA_URL", "")
+    get_settings.cache_clear()
     assert api.post("/api/eval/conversations", json=START).status_code == 401
-    assert two_sandboxes == [""]

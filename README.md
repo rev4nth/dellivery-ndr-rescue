@@ -166,6 +166,20 @@ curl -X POST https://35.154.117.49/api/eval/conversations/<conversation_id>/mess
 
 The answer arrives after the agent has finished, including the TMS write. Check the result with `GET /v1/shipments/<awb>` on the TMS.
 
+### Two sandbox addresses
+
+On 26 December 2026 the TMS sandbox answered HTTP 500 to everything that saves data. We reported it, and the organisers replied: *"The TMS sandbox has moved to a new address. [...] our automated tests run against the new sandbox."* Later the old address worked again, and some copies of the problem statement still show it. To be safe, the evaluation API accepts keys from **both**:
+
+| Address | Role |
+|---|---|
+| `https://em6eedf3kv.ap-south-1.awsapprunner.com` | New. Used by the console, the worker and the evaluation API |
+| `https://d2fx6o52qv8n2b.cloudfront.net` | Old. Accepted by the evaluation API as well |
+
+- Both are asked at the same time, and the one that knows the key is used for the whole conversation. If one is down, keys of the other still work.
+- A key belongs to one sandbox only, so a conversation cannot move to the other one.
+- Nothing changes for the caller: same endpoints, same fields.
+- The second address is the setting `TMS_EVAL_EXTRA_URL`. Leave it empty to use one address.
+
 ## Screens
 
 | Conversation workspace | Timeline of a shipment |
@@ -264,6 +278,7 @@ The TMS rows come from a simulation in which one minute lasts six seconds.
 | Area | What was checked | Result |
 |---|---|---|
 | Evaluation API | 29 scenarios in four languages through the two endpoints | 29 of 29 |
+| Evaluation API | 24 new conversations with keys of the new sandbox, and the same 24 with keys of the old one | See below |
 | Agent | First message for each reason, Sunday, typos, slot, changed slot, questions | Pass |
 | Languages | Hinglish, Hindi and Tamil: understood, answered in the same script, booked | Pass |
 | Address | Short pincode, pincode without service, address and slot saved | Pass |
@@ -287,7 +302,7 @@ Not tested on the live system: a real microphone, and the reminder on the new sa
 | The same, when no AI model answers | 18 of 20 right |
 | Unconfirmed actions or duplicate bookings in that test | None |
 | Official samples | 300 of 300, but the rules were written with them open |
-| Backend tests | 943 passed |
+| Backend tests | 952 passed |
 | Frontend tests | 21 passed |
 | Browser tests | 34 passed |
 
@@ -375,6 +390,7 @@ Main settings, all explained in `.env.example`:
 |---|---|
 | `DATABASE_URL` | Supabase PostgreSQL |
 | `TMS_BASE_URL`, `TMS_API_KEY` | TMS sandbox |
+| `TMS_EVAL_EXTRA_URL` | Second sandbox address for the evaluation API (optional) |
 | `LLM_API_KEY`, `LLM_MODEL` | Gemini |
 | `GROQ_API_KEY`, `GROQ_MODELS` | Groq, the second AI provider (optional) |
 | `REDIS_URL` | Redis (optional). Use `rediss://` if your instance offers TLS |
