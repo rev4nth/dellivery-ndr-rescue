@@ -87,6 +87,23 @@ Everything in this list is live.
 - The two evaluation endpoints from the brief, switched on with `EVAL_HOOKS_ENABLED`. Their conversations are kept apart from the pilot figures.
 - An evaluation on the 300 official samples, 140 more conversations written for this project, and 29 scenarios for the live system.
 
+## Feature status
+
+| Requirement | Status | Notes |
+|---|---|---|
+| M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md) |
+| M2 TMS integration | Done | Retries, backoff, shared rate limit, paging, idempotent writes |
+| M3 Conversation agent | Done | Four languages, confirmation, one reminder, polite close |
+| M4 Write-back and timeline | Done | Read back after every write, full timeline per shipment |
+| M5 Operations console | Done | Filters, conversation view, takeover, metrics |
+| M6 Safety | Done | Masking, no promises, STOP |
+| G1 Evaluation on the 300 samples, cost per rescue | Done | Cost is an estimate from token use |
+| G2 Settings per brand | Done | Tone, actions, languages, automatic call |
+| Bonus: pincode check | Done | Asked from the TMS before use |
+| Bonus: replies in Hindi and Tamil script | Done | Not yet checked by a native speaker |
+| Bonus: outbound voice call | Simulated | Rings in the browser chat. No phone is dialled |
+| Final delivery result | Not possible | The TMS does not report it |
+
 ## Scenarios to try
 
 The agent books from today to three days ahead, never on a Sunday. If "monday" is too far away, use another weekday.
@@ -286,6 +303,37 @@ Limits:
 - No native speaker has checked the Hindi and Tamil wording yet.
 
 Details: [independent evaluation](evaluation/independent/report.md).
+
+## AI usage log
+
+**In the product**
+
+| Model | Used for | Not used for |
+|---|---|---|
+| Gemini 3.5 Flash-Lite | Reading messages the local rules cannot, wording answers to side questions | Deciding or performing any action |
+| Groq `gpt-oss-120b` and `gpt-oss-20b` | The same reading when Gemini does not answer | Words the customer sees |
+| Gemini 3.1 Flash-Lite | Last model to try | As above |
+
+Every call is stored with its model, tokens, time, cost and error, without the message text.
+
+**In development**
+
+| Tool | Used for |
+|---|---|
+| Claude Code | Most of the code, tests, documentation, deployment scripts and test runs, from my instructions |
+| Cursor | A separate review of the result against the problem statement |
+
+I set the requirements and priorities, chose between options such as the HTTPS method, tried the product as a customer and an operator, and approved the releases.
+
+**Where AI was wrong, and how it was found**
+
+| Problem | Found by | Fix |
+|---|---|---|
+| "Yes, bye" on a call lost the booking | Playing 75 different calls | The yes is read before the goodbye |
+| Both Groq models invented answers to "may I open the parcel first?" | Comparing the models | Groq's wording is never shown |
+| Names in Tamil script reached the AI providers | Checking what was really sent | Only listed everyday words pass, in every script |
+| The 9-second limit could be exceeded by an answer that never ends | A server that sends one byte at a time | One hard limit around everything |
+| A crash blocked a chat for up to two minutes | Killing processes in the middle of a write | A short lock with an owner |
 
 ## Run it yourself
 

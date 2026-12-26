@@ -18,7 +18,8 @@ flowchart LR
   Rules[Business rules engine]
   UI[Next.js ops console]
   Eval[Evaluation endpoints]
-  LLM[LLM provider]
+  LLM[Gemini, then Groq]
+  Redis[(Redis, optional)]
 
   TMS -->|poll NDR feed| Worker
   Worker --> DB
@@ -30,6 +31,8 @@ flowchart LR
   Agent --> Rules
   Rules -->|confirmed writes| TMS
   API --> TMS
+  API <-.->|TMS limit, AI state, cache| Redis
+  Worker <-.->|TMS limit| Redis
 ```
 
 ## Component responsibilities
@@ -78,6 +81,54 @@ TMS NDR Event
 
 Supabase holds cases, shipments, conversations, messages, actions, timeline events, jobs, opt-outs, and takeover records. The worker and API share that database. Redis is optional and holds no facts: the shared TMS request window, the state of each AI model, sealed keys of running evaluation chats and a 15-second metrics cache. Jobs, conversation leases, idempotency keys and opt-outs stay in PostgreSQL, in the same transaction as the data they protect.
 
+## Data model
+
+```mermaid
+erDiagram
+  customers ||--o{ shipments : has
+  customers ||--o{ opt_outs : "said STOP"
+  shipments ||--o{ ndr_cases : "failed delivery"
+  shipments ||--o| opt_outs : "stopped by"
+  ndr_cases ||--o{ conversations : has
+  ndr_cases ||--o{ actions : "TMS writes"
+  ndr_cases ||--o{ timeline_events : records
+  conversations ||--o{ messages : has
+  conversations ||--o{ takeovers : "operator in control"
+  conversations ||--o{ voice_calls : has
+  conversations ||--o{ llm_calls : "AI usage"
+```
+
+| Table | Holds | Rule that matters |
+|---|---|---|
+| `customers`, `shipments` | Person, parcel, address, last known TMS state | `awb` is unique |
+| `ndr_cases` | One failed delivery and its outcome | `ndr_id` is unique, so the feed can be read twice |
+| `conversations` | State, language, what was collected, the lock | One current conversation per case |
+| `messages` | Every message, by agent, customer or operator | |
+| `actions` | Every TMS write with its request and answer | `idempotency_key` is unique and stored before sending |
+| `timeline_events` | Everything that happened to a case | Only added, never changed |
+| `opt_outs` | Who said STOP | One per shipment, applies to the phone number |
+| `takeovers`, `voice_calls` | Operator control and simulated calls | |
+| `background_jobs` | Outreach, reminder, escalation, write retry | `dedupe_key` is unique |
+| `sync_checkpoints` | Where the TMS poll continues | |
+| `brand_settings` | Tone, actions, languages, automatic call | One row per brand |
+| `llm_calls` | Model, tokens, time, cost, error | No message text |
+
+## Trade-offs
+
+| Decision | Instead of | Gain | Price |
+|---|---|---|---|
+| One backend and one worker | Microservices | Simple to run and debug, one transaction per step | Scales as one unit |
+| Local rules first, then AI | AI for every message | Fast, cheap, works without AI; STOP never depends on a model | Rules must be maintained per language |
+| Code decides, AI only reads | An agent that calls the TMS itself | An injected or wrong answer cannot act | Less free conversation |
+| Read back after every write | Trusting the answer | Correct even when the TMS loses a response | One more request out of 30 a minute |
+| Jobs and locks in PostgreSQL | Redis or Kafka | Saved together with the data they protect | Slower than memory |
+| Redis optional | Redis required | An outage costs speed, not data | Two paths to test |
+| Unknown words are masked | Looking for names only | An unknown name cannot leak | The AI sometimes misses a harmless word |
+| Polling, in the console and for the feed | Webhooks and WebSockets | Recovers by itself, no open connections | Up to about two minutes of delay for new cases |
+| Web chat | WhatsApp or Telegram | Reviewers can try it at once, nobody real is contacted | A real channel still has to be connected |
+| Simulated call in the browser | A telephony provider | No cost, no risk of calling a real person | Works only while the chat page is open |
+| Hosted at an IP address | A purchased domain | Free, with a valid certificate | The address changes if the server is stopped |
+
 ## Failure recovery
 
 - TMS 5xx: retry with backoff, same idempotency key for writes.
@@ -90,13 +141,13 @@ Supabase holds cases, shipments, conversations, messages, actions, timeline even
 ## Frontend / backend communication
 
 - REST for queries and commands.
-- The console refreshes by polling. See ADR-007.
+- The console refreshes by polling.
 - Browser uses `NEXT_PUBLIC_API_URL` only.
 - Database URL and service-role key stay on the server.
 
 ## Deployment shape
 
-Docker Compose runs the frontend, the backend and the worker. PostgreSQL is not a Compose service. Production target is AWS EC2 using the same containers and Supabase.
+The console and customer chat run on Vercel. The backend and the worker run with Docker Compose on AWS EC2, behind nginx. PostgreSQL is Supabase and Redis is hosted, so neither is a Compose service. A copy of the console also runs on EC2 as a fallback.
 
 ## Detailed documents
 
